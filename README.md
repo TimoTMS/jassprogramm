@@ -1,0 +1,24 @@
+# Jassprogramm
+
+Ein Schieber für eine Person: Du spielst mit Vreni gegen Köbi und Ruedi, im Browser am PC, mit Deutschschweizer Karten.
+
+- Alle Trumpffarben, Obenabe, Undenufe und Slalom, mit Schieben, Weisen, Stöck und Matsch
+- Die Computerspieler ziehen an, verstehen dein Anziehen und sehen nie fremde Karten
+- Zählweise und Tempo einstellbar; der Spielstand bleibt im Browser gespeichert
+
+## Spielen
+
+Braucht Node.js ab Version 22.
+
+```
+npm install
+npm run build
+```
+
+Danach `dist/index.html` per Doppelklick öffnen. Zum Entwickeln: `npm run dev`.
+
+## Mehr
+
+- [Regeln](docs/regeln.md)
+- [Offene Aufgaben](docs/backlog.md)
+- Die Agenten für Claude Code liegen in `.claude/agents`: `jass-regeln`, `jass-ki`, `ui-ux`, `testing`, `security`, `devops` und `scrum-master`.

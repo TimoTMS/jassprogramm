@@ -1,0 +1,103 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const fast = (page: Page, extra = {}) => page.addInitScript((s) => {
+  if (!localStorage.getItem('jass.einstellungen.v1')) localStorage.setItem('jass.einstellungen.v1', JSON.stringify(s));
+}, { preset: 'einfach', speed: 'schnell', hints: true, ...extra });
+
+/** Spielt bis zur Abrechnung und nimmt immer die erste erlaubte Karte. */
+async function playHand(page: Page) {
+  const ready = page.locator('.chooser button[data-contract], .card.legal, .summary');
+  for (;;) {
+    await ready.first().waitFor();
+    if (await page.locator('.summary').count()) return;
+    // Zwischen Abfrage und Klick zeichnet das Spiel neu; ein verpasster Klick wird wiederholt.
+    await page.locator('.chooser button[data-contract="6"], .card.legal').first().click({ timeout: 1000 }).catch(() => {});
+  }
+}
+
+/** Verteilt neu, bis du selbst die Vorhand hast und ansagen darfst. */
+async function untilMyCall(page: Page) {
+  for (let i = 0; i < 60; i++) {
+    if (await page.locator('.chooser').count()) return;
+    await page.evaluate(() => localStorage.removeItem('jass.partie.v1'));
+    await page.reload();
+  }
+  throw new Error('nie Vorhand');
+}
+
+test('ein ganzes Spiel lässt sich ohne Fehler durchspielen', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await fast(page);
+  await page.goto('/');
+  await expect(page.locator('.card')).toHaveCount(9);
+  await playHand(page);
+  await expect(page.locator('.card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nächstes Spiel' }).click();
+  await expect(page.locator('.card')).toHaveCount(9);
+  expect(errors).toEqual([]);
+});
+
+test('der Spielstand übersteht das Neuladen', async ({ page }) => {
+  await fast(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Regeln' }).click();
+  const cards = () => page.locator('.card').evaluateAll((list) => list.map((c) => c.getAttribute('data-card')));
+  const before = await cards();
+  await page.reload();
+  expect(await cards()).toEqual(before);
+});
+
+test('ein defekter Spielstand startet eine neue Partie', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jass.partie.v1', '{"phase":"play","hands":[[1,1]]}'));
+  await page.goto('/');
+  await expect(page.locator('.card')).toHaveCount(9);
+});
+
+test('Einstellungen gelten ab der nächsten Partie', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Ziel 3000')).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.getByLabel(/Alles einfach/).check();
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await page.getByRole('button', { name: 'Neue Partie' }).click();
+  const confirm = page.locator('dialog button[value="restart"]');
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(page.getByText('Ziel 1000')).toBeVisible();
+});
+
+test('Schieben gibt die Ansage dem Partner, du spielst trotzdem aus', async ({ page }) => {
+  await fast(page);
+  await page.goto('/');
+  await untilMyCall(page);
+  await page.getByRole('button', { name: 'Schieben' }).click();
+  await expect(page.locator('.card.legal')).toHaveCount(9);
+  await expect(page.locator('.seat.oben')).toContainText('hat angesagt');
+});
+
+test('mit der Tastatur spielbar', async ({ page }) => {
+  await fast(page);
+  await page.goto('/');
+  await untilMyCall(page);
+  await page.locator('[data-contract="4"]').press('Enter');
+  await page.locator('.card.legal').first().press('Enter');
+  await expect(page.locator('.card')).toHaveCount(8);
+  await expect(page.locator('.hand .card:focus')).toHaveCount(1);
+});
+
+for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1024, height: 640 }]) {
+  test(`alles passt auf ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await fast(page);
+    await page.goto('/');
+    await untilMyCall(page);
+    for (const box of await page.locator('.card, .chooser button').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(size.width);
+      expect(box.bottom).toBeLessThanOrEqual(size.height);
+    }
+  });
+}

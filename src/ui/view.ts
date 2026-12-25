@@ -1,0 +1,137 @@
+import { signalsOf, tableFrom, viewFor } from '../ai/table.ts';
+import { rankOf, suitOf } from '../engine/cards.ts';
+import type { Card } from '../engine/cards.ts';
+import { currentMode, legalFor, originalHand, trickHolder } from '../engine/game.ts';
+import type { GameState, HandScore } from '../engine/game.ts';
+import { CONTRACTS, OBENABE, RULE_PRESETS, SLALOM_OBEN, UNDENUFE, isSlalom } from '../engine/rules.ts';
+import type { Contract } from '../engine/rules.ts';
+import { findWeis } from '../engine/weis.ts';
+import type { Weis } from '../engine/weis.ts';
+import { RANK_NAMES, SUIT_NAMES, cardName, cardSvg, suitIcon } from './cardArt.ts';
+import type { Settings } from './settings.ts';
+
+export const NAMES = ['Du', 'Köbi', 'Vreni', 'Ruedi'];
+const ROLES = ['', 'Gegenseite', 'dein Partner', 'Gegenseite'];
+const SEATS = ['unten', 'rechts', 'oben', 'links'];
+const CONTRACT_NAMES = [...SUIT_NAMES, 'Obenabe', 'Undenufe', 'Slalom', 'Slalom'];
+
+const RANK_PLURALS = ['Sechser', 'Siebner', 'Achter', 'Neuner', 'Banner', 'Under', 'Ober', 'Könige', 'Asse'];
+
+const arrow = (up: boolean) =>
+  `<svg class="icon" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><path d="${up ? 'M20 5 L33 21 H25 V35 H15 V21 H7Z' : 'M20 35 L33 19 H25 V5 H15 V19 H7Z'}" fill="currentColor"/></svg>`;
+function contractIcon(k: Contract): string {
+  if (k < 4) return suitIcon(k);
+  if (isSlalom(k)) return k === SLALOM_OBEN ? arrow(true) + arrow(false) : arrow(false) + arrow(true);
+  return arrow(k === OBENABE);
+}
+const contractLabel = (k: Contract): string =>
+  isSlalom(k) ? `Slalom, ${k === SLALOM_OBEN ? 'oben' : 'unten'} beginnen` : CONTRACT_NAMES[k];
+
+function weisLabel(w: Weis): string {
+  if (w.kind === 'vierling') return `vier ${RANK_PLURALS[rankOf(w.cards[0])]}`;
+  const size = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun'][w.cards.length];
+  return `${size}blatt ${SUIT_NAMES[suitOf(w.cards[0])]} bis ${RANK_NAMES[rankOf(w.cards.at(-1)!)]}`;
+}
+
+function seat(s: GameState, p: number, settings: Settings): string {
+  const active = (s.phase === 'play' || s.phase === 'contract') && s.turn === p;
+  const chips: string[] = [];
+  if (s.forehand === p) chips.push('<span class="chip">Vorhand</span>');
+  if (s.declarer === p) chips.push('<span class="chip">hat angesagt</span>');
+  if (settings.hints && s.contract !== null && s.phase !== 'handEnd') {
+    const { strong, weak } = signalsOf(tableFrom(viewFor(s, 0)));
+    if (strong[p] >= 0) chips.push(`<span class="chip strong">angezogen ${suitIcon(strong[p], 18)}</span>`);
+    if (weak[p].length) chips.push(`<span class="chip">verworfen ${weak[p].map((x) => suitIcon(x, 18)).join('')}</span>`);
+  }
+  const backs = p === 0 ? '' : `<div class="backs" aria-label="${s.hands[p].length} Karten">${'<i></i>'.repeat(s.hands[p].length)}</div>`;
+  return `<div class="seat ${SEATS[p]} ${active ? 'active' : ''}">${backs}<div class="plate"><b>${NAMES[p]}</b>${ROLES[p] ? `<span class="role">${ROLES[p]}</span>` : ''}${chips.join('')}</div></div>`;
+}
+
+function trick(s: GameState, fresh: boolean): string {
+  const holder = s.phase === 'trickEnd' ? trickHolder(s) : null;
+  return `<div class="trick">${s.trick.map((p, i) =>
+    `<div class="played ${SEATS[p.player]} ${fresh && i === s.trick.length - 1 ? 'fresh' : ''} ${holder === p.player ? 'wins' : ''}" role="img" aria-label="${NAMES[p.player]}: ${cardName(p.card)}">${cardSvg(p.card)}</div>`).join('')}</div>`;
+}
+
+function hand(s: GameState): string {
+  const mine = s.phase === 'play' && s.turn === 0;
+  const legal = mine ? legalFor(s) : [];
+  const button = (c: Card) => {
+    const ok = legal.includes(c);
+    return `<button class="card ${mine ? (ok ? 'legal' : 'illegal') : ''}" data-card="${c}" ${ok ? '' : 'aria-disabled="true"'} aria-label="${cardName(c)}" title="${cardName(c)}">${cardSvg(c)}</button>`;
+  };
+  return `<div class="hand" role="group" aria-label="Deine Karten">${s.hands[0].map(button).join('')}</div>`;
+}
+
+function chooser(s: GameState): string {
+  const button = (k: Contract) => `<button data-contract="${k}"><span class="sym">${contractIcon(k)}</span><span>${isSlalom(k) ? `Slalom ${k === SLALOM_OBEN ? 'oben' : 'unten'}` : CONTRACT_NAMES[k]}</span><em>×${s.rules.multipliers[k]}</em></button>`;
+  return `<div class="panel chooser" role="group" aria-label="Ansage"><h2>${s.pushed ? 'Vreni hat geschoben. Was sagst du an?' : 'Was sagst du an?'}</h2>
+    <div class="grid">${CONTRACTS.map(button).join('')}</div>${s.pushed ? '' : '<button class="wide" data-action="push">Schieben</button>'}</div>`;
+}
+
+const sum = (h: HandScore) => h.stich + h.weis + h.stoeck + h.match;
+
+function summary(s: GameState): string {
+  const rows: [string, keyof HandScore][] = [['Stiche', 'stich'], ['Weis', 'weis'], ['Stöck', 'stoeck'], ['Matsch', 'match']];
+  const end = s.phase === 'gameEnd';
+  const title = end ? (s.winner === 0 ? 'Gewonnen!' : 'Verloren.') : 'Abrechnung';
+  return `<div class="panel summary"><h2>${title}</h2><p>${CONTRACT_NAMES[s.contract!]} zählt ×${s.rules.multipliers[s.contract!]}. ${NAMES[s.declarer!]} ${s.declarer === 0 ? 'hast' : 'hat'} angesagt.</p>
+    <table><thead><tr><th></th><th>Ihr</th><th>Gegner</th></tr></thead><tbody>${rows.map(([n, k]) => `<tr><th>${n}</th><td>${s.hand[0][k]}</td><td>${s.hand[1][k]}</td></tr>`).join('')}
+    <tr class="sum"><th>Spiel</th><td>${sum(s.hand[0])}</td><td>${sum(s.hand[1])}</td></tr><tr class="sum"><th>Total</th><td>${s.totals[0]}</td><td>${s.totals[1]}</td></tr></tbody></table>
+    <button class="wide primary" data-action="${end ? 'new' : 'next'}">${end ? 'Neue Partie' : 'Nächstes Spiel'}</button></div>`;
+}
+
+function status(s: GameState): string {
+  if (s.phase === 'contract' && s.turn !== 0) return `${NAMES[s.turn]} überlegt sich die Ansage …`;
+  if (s.phase === 'play') return s.turn === 0 ? (s.trick.length ? 'Du bist dran.' : 'Du spielst aus.') : `${NAMES[s.turn]} ist dran …`;
+  if (s.phase === 'trickEnd') { const w = trickHolder(s)!; return w === 0 ? 'Dein Stich.' : `Stich für ${NAMES[w]}.`; }
+  return '';
+}
+
+function slate(s: GameState): string {
+  const done = (i: number) => Math.min(100, (s.totals[i] / s.rules.target) * 100);
+  const team = (i: 0 | 1, name: string) => `<div class="team"><span>${name}</span><strong data-total="${i}">${s.totals[i]}</strong><small>${s.contract === null ? '' : `+${sum(s.hand[i])}`}</small><div class="bar"><i style="width:${done(i)}%"></i></div></div>`;
+  const direction = s.contract !== null && isSlalom(s.contract) && s.phase !== 'handEnd'
+    ? `<p class="now">Dieser Stich: <b>${currentMode(s) === UNDENUFE ? 'unten' : 'oben'}</b></p>` : '';
+  const contract = s.contract === null ? '<p class="dim">Noch keine Ansage</p>'
+    : `<p class="contract">${contractIcon(s.contract)} ${contractLabel(s.contract)} ×${s.rules.multipliers[s.contract]}</p>${direction}<p class="dim">${NAMES[s.declarer!]}${s.pushed ? ', geschoben' : ''}</p>`;
+  const own = findWeis(originalHand(s, 0), s.rules);
+  const weis = s.shownWeis.length
+    ? s.shownWeis.map((w) => `<li>${NAMES[w.player]}: ${weisLabel(w.weis)} (${w.weis.points})</li>`).join('')
+    : s.tricks.length === 0 && own.length ? own.map((w) => `<li>Du hast ${weisLabel(w)} (${w.points})</li>`).join('') : '<li class="dim">keiner</li>';
+  const last = s.tricks.at(-1);
+  return `<aside class="slate" aria-label="Jasstafel"><div class="score">${team(0, 'Ihr')}${team(1, 'Gegner')}<p class="dim">Ziel ${s.rules.target}</p></div>
+    <section><h3>Ansage</h3>${contract}</section>
+    <section><h3>Weis</h3><ul>${weis}${s.stoeckBy === null ? '' : `<li>${NAMES[s.stoeckBy]}: Stöck (20)</li>`}</ul></section>
+    <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardSvg(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
+    <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="new">Neue Partie</button></nav></aside>`;
+}
+
+export function render(s: GameState, settings: Settings, fresh: boolean): string {
+  const over = s.phase === 'handEnd' || s.phase === 'gameEnd';
+  const centre = s.phase === 'contract' && s.turn === 0 ? chooser(s) : over ? summary(s) : trick(s, fresh);
+  return `<main class="table" data-phase="${s.phase}" data-turn="${s.turn}">${[2, 3, 1, 0].map((p) => seat(s, p, settings)).join('')}
+    <div class="centre">${centre}</div><p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s)}`;
+}
+
+export function settingsDialog(settings: Settings): string {
+  const radio = (name: string, value: string, label: string, checked: boolean) =>
+    `<label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
+  return `<form method="dialog"><h2>Einstellungen</h2>
+    <fieldset><legend>Zählweise (gilt ab der nächsten Partie)</legend>
+      ${radio('preset', 'standard', `Undenufe und Slalom vierfach, bis ${RULE_PRESETS.standard.target}`, settings.preset === 'standard')}
+      ${radio('preset', 'swisslos', `Obenabe, Undenufe und Slalom dreifach, bis ${RULE_PRESETS.swisslos.target}`, settings.preset === 'swisslos')}
+      ${radio('preset', 'einfach', `Alles einfach, bis ${RULE_PRESETS.einfach.target}`, settings.preset === 'einfach')}</fieldset>
+    <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
+    <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
+    <button class="wide primary" value="ok">Übernehmen</button></form>`;
+}
+
+export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
+  <p>Du spielst mit Vreni gegen Köbi und Ruedi. Die Vorhand sagt an oder schiebt zum Partner, spielt aber immer die erste Karte aus.</p>
+  <h3>Rangfolge</h3><p>Trumpf: Under (Puur), Neun (Nell), Ass, König, Ober, Banner, Acht, Sieben, Sechs. Sonst sticht das Ass, bei Undenufe die Sechs. Im Slalom wechselt die Richtung nach jedem Stich.</p>
+  <h3>Farbe angeben</h3><p>Du gibst die ausgespielte Farbe an oder stichst mit Trumpf. Untertrumpfen ist verboten, solange du noch andere Karten hast. Den Puur musst du nicht geben, wenn er dein einziger Trumpf ist.</p>
+  <h3>Anziehen</h3><p>Du hast in einer Farbe den König und kleine Karten, aber das Ass fehlt? Spiel die tiefste davon aus. So fällt das Ass, und Vreni weiss, dass du dort stark bist, und bringt die Farbe zurück. Mit König und Ober spielst du den König. Bei Undenufe ist alles gespiegelt.</p>
+  <p>Vreni macht es genauso. Achte auf den Hinweis «angezogen» neben dem Namen.</p>
+  <h3>Verwerfen</h3><p>Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.</p>
+  <button class="wide primary" value="ok">Weiterspielen</button></form>`;
