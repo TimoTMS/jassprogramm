@@ -39,8 +39,12 @@ function seat(s: GameState, p: number, settings: Settings): string {
   if (s.forehand === p) chips.push('<span class="chip">Vorhand</span>');
   if (s.declarer === p) chips.push('<span class="chip">hat angesagt</span>');
   if (settings.hints && s.contract !== null && s.phase !== 'handEnd') {
-    const { strong, weak } = signalsOf(tableFrom(viewFor(s, 0)));
+    const { strong, weak, puur, denied, trumpless, direction } = signalsOf(tableFrom(viewFor(s, 0)));
     if (strong[p] >= 0) chips.push(`<span class="chip strong">angezogen ${suitIcon(strong[p], 18)}</span>`);
+    if (puur === p) chips.push('<span class="chip strong">zeigt den Puur</span>');
+    if (direction[p] >= 0) chips.push(`<span class="chip strong">will ${direction[p] === UNDENUFE ? 'unten' : 'oben'}</span>`);
+    if (denied[p] >= 0) chips.push(`<span class="chip">ohne ${suitIcon(suitOf(denied[p]), 18)} ${RANK_NAMES[rankOf(denied[p])]}</span>`);
+    if (trumpless[p]) chips.push('<span class="chip">kein Trumpf mehr</span>');
     if (weak[p].length) chips.push(`<span class="chip">verworfen ${weak[p].map((x) => suitIcon(x, 18)).join('')}</span>`);
   }
   const backs = p === 0 ? '' : `<div class="backs" aria-label="${s.hands[p].length} Karten">${'<i></i>'.repeat(s.hands[p].length)}</div>`;
@@ -140,7 +144,7 @@ export function settingsDialog(settings: Settings): string {
       ${radio('thanks', 'auto', 'Automatisch, sobald das Ziel erreicht ist', !settings.manualThanks)}
       ${radio('thanks', 'hand', 'Von Hand: selbst mitzählen, zu früh bedankt heisst verloren', settings.manualThanks)}</fieldset>
     <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
-    <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
+    <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Zeichen wie Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
     <button class="wide primary" value="ok">Übernehmen</button></form>`;
 }
 
@@ -151,5 +155,10 @@ export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <h3>Anziehen</h3><p>Du hast in einer Farbe den König und kleine Karten, aber das Ass fehlt? Spiel die tiefste davon aus. So fällt das Ass, und Vreni weiss, dass du dort stark bist, und bringt die Farbe zurück. Mit König und Ober spielst du den König. Bei Undenufe ist alles gespiegelt.</p>
   <p>Vreni macht es genauso. Achte auf den Hinweis «angezogen» neben dem Namen.</p>
   <h3>Verwerfen</h3><p>Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.</p>
+  <h3>Weitere Zeichen</h3><ul>
+  <li><b>Nell vor Puur:</b> Wer mit dem Nell eröffnet, hat auch den Puur. Du kannst also schmieren.</li>
+  <li><b>Nachschmeissen:</b> Sagt die Vorhand selbst Obenabe an und spielt ein Ass, gibt der Partner im ersten Stich den König derselben Farbe. Bei Undenufe gibt er die Sieben auf die Sechs.</li>
+  <li><b>Hoch-tief:</b> Mit genau zwei Trümpfen gibt der Partner des Ansagers zuerst den höheren, mit mehr den tiefsten. Nell und Puur sind ausgenommen.</li>
+  <li><b>Slalom:</b> Die erste verworfene Karte zeigt die Richtung: über dem Banner oben, darunter unten.</li></ul>
   <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>
   <button class="wide primary" value="ok">Weiterspielen</button></form>`;

@@ -48,3 +48,12 @@ Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Ban
 Mit der tiefsten Karte einer starken Farbe ausspielen, deren höchste Karte fehlt. König braucht eine kleine Karte dazu, Ober zwei. Mit König und Ober spielt man den König. Der Partner nimmt wenn möglich den Stich und bringt die Farbe zurück. Undenufe ist gespiegelt, die Sieben zieht man nicht zu zweit an. Im Slalom muss die Farbe auch in Gegenrichtung tragen.
 
 Verwerfen: Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.
+
+## Weitere Zeichen
+
+- Nell vor Puur: Wer mit dem Nell eröffnet, hat auch den Puur. Der Partner darf schmieren.
+- Nachschmeissen: Sagt die Vorhand selbst Obenabe an und spielt im ersten Stich ein Ass, gibt der Partner den König derselben Farbe, bei Undenufe die Sieben auf die Sechs.
+- Hoch-tief: Mit genau zwei Trümpfen gibt der Partner des Ansagers zuerst den höheren, mit drei oder mehr den tiefsten. Nicht mit Nell oder Puur. Die Computerspieler tun es nur, wenn der Stich sicher beim Ansager bleibt.
+- Slalom: Die erste verworfene Karte zeigt die Richtung, über dem Banner oben, darunter unten. Die Computerspieler geben dieses Zeichen nur, wenn es fast nichts kostet.
+
+Die Computerspieler behandeln fremde Zeichen als starken Hinweis, nicht als Gewissheit.

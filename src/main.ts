@@ -57,6 +57,8 @@ function open(html: string): void {
   clearTimeout(timer);
   dialog.innerHTML = html;
   dialog.showModal();
+  // Der Fokus liegt auf dem Knopf am Ende; lange Texte sollen trotzdem oben beginnen.
+  dialog.scrollTop = 0;
 }
 
 const actions: Record<string, () => void> = {

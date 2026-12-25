@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, chooseContract, sampleHands } from '../src/ai/bot.ts';
-import { findAnziehen, policy } from '../src/ai/policy.ts';
+import { findAnziehen, findSlalomSign, policy } from '../src/ai/policy.ts';
 import { newTable, observe, signalsOf, tableFrom, viewFor } from '../src/ai/table.ts';
 import { ACHT, ASS, BANNER, EICHEL, KOENIG, NEUN, OBER, ROSEN, SCHELLEN, SCHILTEN, SECHS, SIEBEN, UNDER, card, seededRng } from '../src/engine/cards.ts';
 import * as game from '../src/engine/game.ts';
@@ -59,6 +59,51 @@ it('Abwerfen aus der angezogenen Farbe macht sie nicht zur schwachen Farbe', () 
   for (const c of [S(SECHS), S(ASS), S(SIEBEN), S(ACHT), T(ASS), T(SECHS), T(SIEBEN), S(NEUN)]) observe(t, c);
   expect(signalsOf(t).strong[0]).toBe(SCHELLEN);
   expect(signalsOf(t).weak[0]).toEqual([]);
+});
+
+describe('Weitere Zeichen', () => {
+  it('Nell vor Puur: mit beiden das Nell, der Partner schmiert darauf', () => {
+    const t = newTable(EICHEL, 0, 0);
+    expect(policy([E(UNDER), E(NEUN), E(SECHS), R(SECHS)], t)).toBe(E(NEUN));
+    observe(t, E(NEUN));
+    expect(signalsOf(t).puur).toBe(0);
+    observe(t, E(SIEBEN));
+    expect(policy([R(BANNER), R(SECHS), S(SECHS)], t)).toBe(R(BANNER));
+    for (const c of [R(BANNER), E(ACHT), E(UNDER)]) observe(t, c);
+    expect(signalsOf(t).puur).toBe(-1);
+  });
+  it('Nachschmeissen: König aufs Ass, wenn die Vorhand selbst Obenabe angesagt hat', () => {
+    const hand = [S(KOENIG), S(SIEBEN), E(SECHS)];
+    const t = newTable(OBENABE, 0, 0);
+    observe(t, S(ASS)); observe(t, S(SECHS));
+    expect(policy(hand, t)).toBe(S(KOENIG));
+    const pushed = newTable(OBENABE, 2, 0);
+    observe(pushed, S(ASS)); observe(pushed, S(SECHS));
+    expect(policy(hand, pushed)).toBe(S(SIEBEN));
+    observe(t, S(SIEBEN));
+    expect(signalsOf(t).denied[2]).toBe(S(KOENIG));
+  });
+  it('Nachschmeissen bei Undenufe: Sieben auf die Sechs', () => {
+    const t = newTable(UNDENUFE, 0, 0);
+    observe(t, S(SECHS)); observe(t, S(ASS));
+    expect(policy([S(KOENIG), S(SIEBEN), E(SECHS)], t)).toBe(S(SIEBEN));
+  });
+  it('Hoch-tief: mit zwei Trümpfen zuerst den höheren, mit drei den tiefsten', () => {
+    const t = newTable(EICHEL, 0, 0);
+    observe(t, E(UNDER)); observe(t, R(SIEBEN));
+    expect(policy([E(OBER), E(ACHT), E(SECHS), R(SECHS)], t)).toBe(E(SECHS));
+    expect(policy([E(OBER), E(SECHS), R(SECHS)], t)).toBe(E(OBER));
+    for (const c of [E(OBER), R(ACHT), E(ASS), R(NEUN), E(SECHS)]) observe(t, c);
+    expect(signalsOf(t).trumpless).toEqual([false, false, true, false]);
+  });
+  it('Slalom: die erste verworfene Karte zeigt die Richtung', () => {
+    const t = newTable(SLALOM_OBEN, 0, 0);
+    observe(t, S(ASS)); observe(t, S(SECHS));
+    const hand = [E(ASS), R(ASS), T(OBER), T(SIEBEN)];
+    expect(findSlalomSign(hand, hand, t)).toBe(T(OBER));
+    observe(t, T(OBER));
+    expect(signalsOf(t).direction[2]).toBe(OBENABE);
+  });
 });
 
 describe('Fairness', () => {

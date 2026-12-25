@@ -1,8 +1,8 @@
-import { suitOf } from '../engine/cards.ts';
+import { BANNER, NEUN, UNDER, card, rankOf, suitOf } from '../engine/cards.ts';
 import type { Card } from '../engine/cards.ts';
-import { UNDENUFE, cardPoints, isSlalom, isTrump, legalCards, modeAt, strength, valueMode, winningIndex } from '../engine/rules.ts';
+import { OBENABE, UNDENUFE, cardPoints, isSlalom, isTrump, legalCards, modeAt, strength, valueMode, winningIndex } from '../engine/rules.ts';
 import type { Mode } from '../engine/rules.ts';
-import { modeOf, playerToAct, strongerOut } from './table.ts';
+import { modeOf, playerToAct, strongerOut, wantedByLead } from './table.ts';
 import type { Table } from './table.ts';
 
 function pick(cards: readonly Card[], score: (c: Card) => number): Card {
@@ -47,6 +47,52 @@ export function findAnziehen(hand: readonly Card[], t: Table): Card | null {
   return best;
 }
 
+/** Gehört der Stich trotz noch möglicher höherer Karten sicher dem, der die Karte gelegt hat? */
+const isSafe = (c: Card, t: Table, mode: Mode, hand: readonly Card[], player: number): boolean =>
+  strongerOut(c, t.seen, mode, hand) === 0 || (t.puur === player && c === card(mode, NEUN));
+
+/** Zeichen beim Zugeben: Nachschmeissen und Hoch-tief. Null, wenn keines passt. */
+export function findSign(hand: readonly Card[], legal: readonly Card[], t: Table): Card | null {
+  if (t.trick.length === 0) return null;
+  const me = playerToAct(t);
+  const mode = modeOf(t);
+  const led = suitOf(t.trick[0]);
+
+  const wanted = wantedByLead(t);
+  if (wanted >= 0 && legal.includes(wanted)) return wanted;
+
+  if (mode < 4 && led === mode && me === (t.declarer + 2) % 4 && t.firstTrump[me] === -1) {
+    const trumps = hand.filter((c) => isTrump(c, mode)).sort((a, b) => strength(a, mode) - strength(b, mode));
+    const holder = winningIndex(t.trick, mode);
+    const owner = (t.leader + holder) % 4;
+    const special = trumps.some((c) => rankOf(c) === UNDER || rankOf(c) === NEUN);
+    // Hoch-tief lohnt sich nur, wenn der Stich sicher beim Partner bleibt.
+    if (!special && trumps.length >= 2 && owner === t.declarer && isSafe(t.trick[holder], t, mode, hand, owner)) {
+      return trumps.length === 2 ? trumps[1] : trumps[0];
+    }
+  }
+  return null;
+}
+
+/**
+ * Slalom: Die erste verworfene Karte zeigt, in welcher Richtung man übernehmen will, über dem Banner
+ * oben, darunter unten. Steht nicht in den Faustregeln, weil es fest gespielt messbar Punkte kostet.
+ */
+export function findSlalomSign(hand: readonly Card[], legal: readonly Card[], t: Table): Card | null {
+  if (t.trick.length === 0) return null;
+  const me = playerToAct(t);
+  const led = suitOf(t.trick[0]);
+  if (isSlalom(t.contract) && t.voids[me] === 0 && !hand.some((c) => suitOf(c) === led)) {
+    const boecke = (m: Mode) => hand.filter((c) => strongerOut(c, t.seen, m, hand) === 0);
+    const up = boecke(OBENABE), down = boecke(UNDENUFE);
+    if (up.length === down.length) return null;
+    const wantsUp = up.length > down.length;
+    const options = legal.filter((c) => (wantsUp ? rankOf(c) > BANNER : rankOf(c) < BANNER) && !up.includes(c) && !down.includes(c));
+    if (options.length > 0) return throwAway(options, hand, t, me, true);
+  }
+  return null;
+}
+
 function lead(hand: readonly Card[], t: Table, me: number, signals: boolean): Card {
   const mode = modeOf(t);
   const values = valueMode(t.contract);
@@ -60,6 +106,9 @@ function lead(hand: readonly Card[], t: Table, me: number, signals: boolean): Ca
     const opponentsOut = [1, 3].every((d) => t.voids[(me + d) % 4] & (1 << mode));
     if (outstanding > 0 && !opponentsOut) {
       const top = pick(trumps, (c) => strength(c, mode));
+      // Nell vor Puur: Wer beide hat, zeigt mit dem Nell auch den Puur.
+      const nell = card(mode, NEUN);
+      if (signals && top === card(mode, UNDER) && trumps.includes(nell)) return nell;
       if (isBock(top)) return top;
       if (t.declarer === me && trumps.length >= 3) return pick(trumps, (c) => -strength(c, mode));
     }
@@ -108,6 +157,9 @@ export function policy(hand: readonly Card[], t: Table, signals = true): Card {
   const legal = legalCards(hand, t.trick, mode);
   if (legal.length === 1) return legal[0];
 
+  const sign = signals ? findSign(hand, legal, t) : null;
+  if (sign !== null) return sign;
+
   const holder = winningIndex(t.trick, mode);
   const current = t.trick[holder];
   const partnerHolds = (t.leader + holder) % 2 === me % 2;
@@ -118,7 +170,7 @@ export function policy(hand: readonly Card[], t: Table, signals = true): Card {
   const plainWinners = beats.filter((c) => !isTrump(c, mode));
   const points = t.trick.reduce((sum, c) => sum + cardPoints(c, values), 0);
 
-  if (partnerHolds && (last || isBock(current))) {
+  if (partnerHolds && (last || isBock(current) || (signals && isSafe(current, t, mode, hand, (t.leader + holder) % 4)))) {
     // Schmieren, aber keine Böcke und Trümpfe verschenken.
     return pick(legal, (c) => cardPoints(c, values) - (isTrump(c, mode) ? 30 : 0) - (isBock(c) ? 9 : 0)
       - strength(c, mode) / 10);
