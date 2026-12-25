@@ -46,7 +46,7 @@ export interface Table {
   firstTrump: Int8Array;
   /** Bitmaske der Spieler, die mit Hoch-tief gezeigt haben, dass sie keinen Trumpf mehr haben. */
   trumpless: number;
-  /** Slalom: Richtung, in der der Spieler den Stich übernehmen will (Obenabe oder Undenufe), sonst -1. */
+  /** Slalom: Richtung, in der der Spieler den Stich übernehmen will (Obenabe oder Uneufe), sonst -1. */
   direction: Int8Array;
   tricksWon: [number, number];
 }
@@ -90,7 +90,7 @@ export function isAnziehen(c: Card, seen: Uint8Array, mode: Mode): boolean {
 
 /**
  * Nachschmeissen: Sagt die Vorhand selbst Obenabe an und spielt ein Ass, soll der Partner den König
- * derselben Farbe geben; bei Undenufe die Sieben auf die Sechs. Gibt die verlangte Karte zurück.
+ * derselben Farbe geben; bei Uneufe die Sieben auf die Sechs. Gibt die verlangte Karte zurück.
  */
 export function wantedByLead(t: Table): Card {
   if (t.trickNo !== 0 || t.trick.length !== 2 || t.leader !== t.declarer) return -1;

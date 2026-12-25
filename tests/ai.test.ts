@@ -4,7 +4,7 @@ import { findAnziehen, findSlalomSign, policy } from '../src/ai/policy.ts';
 import { newTable, observe, signalsOf, tableFrom, viewFor } from '../src/ai/table.ts';
 import { ACHT, ASS, BANNER, EICHEL, KOENIG, NEUN, OBER, ROSEN, SCHELLEN, SCHILTEN, SECHS, SIEBEN, UNDER, card, seededRng } from '../src/engine/cards.ts';
 import * as game from '../src/engine/game.ts';
-import { OBENABE, SLALOM_OBEN, UNDENUFE } from '../src/engine/rules.ts';
+import { DEFAULT_RULES, OBENABE, SLALOM_OBEN, UNDENUFE } from '../src/engine/rules.ts';
 
 const E = (r: number) => card(EICHEL, r), R = (r: number) => card(ROSEN, r);
 const S = (r: number) => card(SCHELLEN, r), T = (r: number) => card(SCHILTEN, r);
@@ -20,7 +20,7 @@ describe('Anziehen', () => {
     expect(findAnziehen([S(SECHS), S(OBER)], newTable(OBENABE, 0, 0))).toBeNull();
     expect(findAnziehen([S(SECHS), S(SIEBEN), S(OBER)], newTable(OBENABE, 0, 0))).toBe(S(SECHS));
   });
-  it('Undenufe gespiegelt: die höchste Karte, aber die Sieben nicht zu zweit', () => {
+  it('Uneufe gespiegelt: die höchste Karte, aber die Sieben nicht zu zweit', () => {
     expect(findAnziehen([S(SIEBEN), S(BANNER), S(ASS)], newTable(UNDENUFE, 0, 0))).toBe(S(ASS));
     expect(findAnziehen([S(SIEBEN), S(ASS)], newTable(UNDENUFE, 0, 0))).toBeNull();
   });
@@ -83,7 +83,7 @@ describe('Weitere Zeichen', () => {
     observe(t, S(SIEBEN));
     expect(signalsOf(t).denied[2]).toBe(S(KOENIG));
   });
-  it('Nachschmeissen bei Undenufe: Sieben auf die Sechs', () => {
+  it('Nachschmeissen bei Uneufe: Sieben auf die Sechs', () => {
     const t = newTable(UNDENUFE, 0, 0);
     observe(t, S(SECHS)); observe(t, S(ASS));
     expect(policy([S(KOENIG), S(SIEBEN), E(SECHS)], t)).toBe(S(SIEBEN));
@@ -113,6 +113,15 @@ describe('Fairness', () => {
     const swapped = { ...s, hands: s.hands.map((h, p) => (p === s.turn ? h : [])) };
     expect(JSON.stringify(viewFor(swapped, s.turn))).toBe(seen);
   });
+});
+
+it('sagt ohne Slalom nie Slalom an', () => {
+  for (let seed = 0; seed < 12; seed++) {
+    const rng = seededRng(seed);
+    const s = game.newGame(rng, { ...DEFAULT_RULES, slalom: false });
+    const k = chooseContract(viewFor(s, s.turn), rng, { worlds: 4, signals: true });
+    expect(['schieben', 0, 1, 2, 3, 4, 5]).toContain(k);
+  }
 });
 
 it('spielt 25 Spiele regelkonform und schätzt nur mögliche Verteilungen', () => {

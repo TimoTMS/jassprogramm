@@ -1,6 +1,6 @@
 import { ROSEN, SIEBEN, card, deal } from './cards.ts';
 import type { Card, Rng } from './cards.ts';
-import { DEFAULT_RULES, cardPoints, isStoeckCard, legalCards, modeAt, valueMode, winningIndex } from './rules.ts';
+import { DEFAULT_RULES, cardPoints, contractsFor, isStoeckCard, legalCards, modeAt, valueMode, winningIndex } from './rules.ts';
 import type { Contract, Mode, RuleConfig } from './rules.ts';
 import { findWeis, weisWinner } from './weis.ts';
 import type { Weis } from './weis.ts';
@@ -71,6 +71,7 @@ export function push(state: GameState): GameState {
 /** Nach dem Schieben sagt der Partner an, ausgespielt wird trotzdem von der Vorhand. */
 export function chooseContract(state: GameState, contract: Contract): GameState {
   expectPhase(state, 'contract');
+  if (!contractsFor(state.rules).includes(contract)) throw new Error('Diese Ansage ist in dieser Partie nicht erlaubt');
   return { ...state, contract, declarer: state.turn, phase: 'play', turn: state.forehand };
 }
 
@@ -151,6 +152,10 @@ function scoreWeis(s: GameState): void {
     }
   }
 }
+
+/** Wurden die Stöck im Stich gemacht, der gerade auf dem Tisch liegt? */
+export const stoeckOnTable = (s: GameState): boolean =>
+  s.stoeckBy !== null && s.trick.some((p) => p.player === s.stoeckBy && isStoeckCard(p.card, currentMode(s)));
 
 export const trickHolder = (s: GameState): Player | null =>
   s.trick.length ? s.trick[winningIndex(s.trick.map((p) => p.card), currentMode(s))].player : null;

@@ -48,6 +48,7 @@ h2, h3, p, ul, figure { margin: 0; }
 .played.fresh { animation: play .26s ease-out; }
 .played.wins .face rect:first-child { stroke: var(--stitch); stroke-width: 6; }
 .played.wins { z-index: 2; }
+.call { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 3; padding: 8px 18px; border-radius: 8px; background: var(--stitch); color: var(--ink); font-size: 1.25rem; font-weight: 700; white-space: nowrap; box-shadow: 0 4px 14px #0009; pointer-events: none; }
 @keyframes play { from { translate: var(--from); opacity: .2; } }
 .index { font: 700 17px "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
 
@@ -89,6 +90,7 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 .thank { grid-column: 1 / -1; background: var(--stitch); color: var(--ink); border: 0; border-radius: 6px; padding: 8px; font-weight: 700; }
 .bar { height: 5px; background: var(--slate-line); border-radius: 3px; overflow: hidden; margin-top: 4px; } .bar i { display: block; height: 100%; background: var(--chalk); }
 .slate section { border-top: 1px solid var(--slate-line); padding-top: 10px; }
+.stoeck p { font-size: .95rem; }
 .slate ul { list-style: none; padding: 0; font-size: .95rem; }
 .contract { font-size: 1.1rem; font-weight: 600; } .now b { color: var(--stitch); }
 .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 54px)); gap: 5px; }
@@ -100,11 +102,13 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 
 dialog { max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border: 0; border-radius: 10px; padding: 22px 26px; width: min(560px, 92vw); color-scheme: light; box-shadow: 0 20px 60px #000a; }
 dialog::backdrop { background: #0009; }
+dialog label { display: flex; gap: 8px; align-items: baseline; }
+dialog form > p + fieldset { margin-top: 12px; }
 dialog ul { padding-left: 20px; line-height: 1.5; }
 dialog h3 { font-size: 1rem; margin: 12px 0 2px; } dialog p { line-height: 1.5; }
 fieldset { border: 1px solid #cfc3ab; border-radius: 6px; margin: 0 0 12px; display: grid; gap: 6px; } legend { font-weight: 600; padding: 0 4px; }
 
-@media (max-width: 860px), (max-height: 620px) {
+@media (max-width: 860px), (max-height: 680px) {
   .grid { grid-template-columns: repeat(4, minmax(80px, 1fr)); gap: 5px; } .panel { padding: 10px 12px; }
   .table { grid-template-columns: 110px minmax(0, 1fr) 110px; } .last { display: none; }
 }

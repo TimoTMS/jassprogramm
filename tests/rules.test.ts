@@ -14,7 +14,7 @@ describe('Kartenwerte', () => {
       expect(sum).toBe(152);
     }
   });
-  it('Undenufe: Sechs 11, Ass 0, Acht 8', () => {
+  it('Uneufe: Sechs 11, Ass 0, Acht 8', () => {
     expect([SECHS, ASS, ACHT].map((r) => cardPoints(E(r), UNDENUFE))).toEqual([11, 0, 8]);
   });
   it('Slalom: Richtung wechselt, Werte folgen dem ersten Stich', () => {
@@ -34,7 +34,7 @@ describe('Stich', () => {
     expect(winningIndex([R(SECHS), S(ASS), E(SECHS), R(ASS)], EICHEL)).toBe(2);
     expect(winningIndex([R(SECHS), S(ASS), T(ASS), S(KOENIG)], EICHEL)).toBe(0);
   });
-  it('Undenufe: Sechs schlägt alles', () => {
+  it('Uneufe: Sechs schlägt alles', () => {
     expect(winningIndex([R(ASS), R(SIEBEN), R(SECHS), S(SECHS)], UNDENUFE)).toBe(2);
   });
 });

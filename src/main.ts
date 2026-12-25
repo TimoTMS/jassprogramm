@@ -8,7 +8,7 @@ import type { Contract } from './engine/rules.ts';
 import { SYMBOLS } from './ui/cardArt.ts';
 import { PACE, loadGame, loadSettings, saveGame, saveSettings } from './ui/settings.ts';
 import type { Settings } from './ui/settings.ts';
-import { helpDialog, render, settingsDialog } from './ui/view.ts';
+import { helpDialog, newGameDialog, render, settingsDialog } from './ui/view.ts';
 import './ui/style.css';
 
 const rng = cryptoRng;
@@ -17,7 +17,7 @@ const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 document.body.insertAdjacentHTML('afterbegin', SYMBOLS);
 
 let settings: Settings = loadSettings();
-const deal = () => game.newGame(rng, { ...RULE_PRESETS[settings.preset], manualThanks: settings.manualThanks });
+const deal = () => game.newGame(rng, { ...RULE_PRESETS[settings.preset], manualThanks: settings.manualThanks, slalom: settings.slalom });
 let state: GameState = loadGame() ?? deal();
 /** Willst du deinen Weis mit der ersten Karte ansagen? */
 let weisen = true;
@@ -69,10 +69,7 @@ const actions: Record<string, () => void> = {
   settings: () => open(settingsDialog(settings)),
   new: () => {
     const running = state.phase !== 'gameEnd' && (state.totals[0] + state.totals[1] > 0 || state.contract !== null);
-    if (running) {
-      open(`<form method="dialog"><h2>Neue Partie beginnen?</h2><p>Der jetzige Spielstand geht verloren.</p>
-        <button class="wide primary" value="restart">Neue Partie</button><button class="wide" value="cancel">Weiterspielen</button></form>`);
-    } else restart();
+    open(newGameDialog(settings, running));
   },
 };
 const restart = () => show(deal());
@@ -108,6 +105,7 @@ dialog.addEventListener('close', () => {
   const data = new FormData(form);
   if (dialog.returnValue === 'ok' && data.has('preset')) {
     settings = {
+      ...settings,
       preset: data.get('preset') as Settings['preset'],
       speed: data.get('speed') as Settings['speed'],
       hints: data.has('hints'),
@@ -117,8 +115,11 @@ dialog.addEventListener('close', () => {
   }
   const wantsRestart = dialog.returnValue === 'restart';
   dialog.returnValue = '';
-  if (wantsRestart) restart();
-  else show(state);
+  if (wantsRestart) {
+    settings = { ...settings, slalom: data.get('art') === 'slalom' };
+    saveSettings(settings);
+    restart();
+  } else show(state);
 });
 
 show(state);

@@ -1,9 +1,9 @@
 import { signalsOf, tableFrom, viewFor } from '../ai/table.ts';
 import { rankOf, suitOf } from '../engine/cards.ts';
 import type { Card } from '../engine/cards.ts';
-import { currentMode, legalFor, mayThank, originalHand, trickHolder } from '../engine/game.ts';
+import { currentMode, legalFor, mayThank, originalHand, stoeckOnTable, trickHolder } from '../engine/game.ts';
 import type { GameState, HandScore } from '../engine/game.ts';
-import { CONTRACTS, OBENABE, RULE_PRESETS, SLALOM_OBEN, UNDENUFE, isSlalom } from '../engine/rules.ts';
+import { OBENABE, RULE_PRESETS, SLALOM_OBEN, UNDENUFE, contractsFor, isSlalom, isStoeckCard } from '../engine/rules.ts';
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
 import type { Weis } from '../engine/weis.ts';
@@ -13,7 +13,7 @@ import type { Settings } from './settings.ts';
 export const NAMES = ['Du', 'Köbi', 'Vreni', 'Ruedi'];
 const ROLES = ['', 'Gegenseite', 'dein Partner', 'Gegenseite'];
 const SEATS = ['unten', 'rechts', 'oben', 'links'];
-const CONTRACT_NAMES = [...SUIT_NAMES, 'Obenabe', 'Undenufe', 'Slalom', 'Slalom'];
+const CONTRACT_NAMES = [...SUIT_NAMES, 'Obenabe', 'Uneufe', 'Slalom', 'Slalom'];
 
 const RANK_PLURALS = ['Sechser', 'Siebner', 'Achter', 'Neuner', 'Banner', 'Under', 'Ober', 'Könige', 'Asse'];
 
@@ -37,6 +37,7 @@ function seat(s: GameState, p: number, settings: Settings): string {
   const active = (s.phase === 'play' || s.phase === 'contract') && s.turn === p;
   const chips: string[] = [];
   if (s.forehand === p) chips.push('<span class="chip">Vorhand</span>');
+  if (s.stoeckBy === p && s.phase !== 'handEnd') chips.push(`<span class="chip strong">Stöck +${stoeckPoints(s)}</span>`);
   if (s.declarer === p) chips.push('<span class="chip">hat angesagt</span>');
   if (settings.hints && s.contract !== null && s.phase !== 'handEnd') {
     const { strong, weak, puur, denied, trumpless, direction } = signalsOf(tableFrom(viewFor(s, 0)));
@@ -51,10 +52,12 @@ function seat(s: GameState, p: number, settings: Settings): string {
   return `<div class="seat ${SEATS[p]} ${active ? 'active' : ''}">${backs}<div class="plate"><b>${NAMES[p]}</b>${ROLES[p] ? `<span class="role">${ROLES[p]}</span>` : ''}${chips.join('')}</div></div>`;
 }
 
+const stoeckPoints = (s: GameState): number => 20 * s.rules.multipliers[s.contract!];
+
 function trick(s: GameState, fresh: boolean): string {
   const holder = s.phase === 'trickEnd' ? trickHolder(s) : null;
   return `<div class="trick">${s.trick.map((p, i) =>
-    `<div class="played ${SEATS[p.player]} ${fresh && i === s.trick.length - 1 ? 'fresh' : ''} ${holder === p.player ? 'wins' : ''}" role="img" aria-label="${NAMES[p.player]}: ${cardName(p.card)}">${cardSvg(p.card)}</div>`).join('')}</div>`;
+    `<div class="played ${SEATS[p.player]} ${fresh && i === s.trick.length - 1 ? 'fresh' : ''} ${holder === p.player ? 'wins' : ''}" role="img" aria-label="${NAMES[p.player]}: ${cardName(p.card)}">${cardSvg(p.card)}</div>`).join('')}${stoeckOnTable(s) ? `<div class="call" role="status">${s.stoeckBy === 0 ? 'Du hast' : `${NAMES[s.stoeckBy!]} hat`} Stöck! +${stoeckPoints(s)}</div>` : ''}</div>`;
 }
 
 function hand(s: GameState): string {
@@ -78,7 +81,7 @@ function ownWeis(s: GameState, weisen: boolean): string {
 function chooser(s: GameState): string {
   const button = (k: Contract) => `<button data-contract="${k}"><span class="sym">${contractIcon(k)}</span><span>${isSlalom(k) ? `Slalom ${k === SLALOM_OBEN ? 'oben' : 'unten'}` : CONTRACT_NAMES[k]}</span><em>×${s.rules.multipliers[k]}</em></button>`;
   return `<div class="panel chooser" role="group" aria-label="Ansage"><h2>${s.pushed ? 'Vreni hat geschoben. Was sagst du an?' : 'Was sagst du an?'}</h2>
-    <div class="grid">${CONTRACTS.map(button).join('')}</div>${s.pushed ? '' : '<button class="wide" data-action="push">Schieben</button>'}</div>`;
+    <div class="grid">${contractsFor(s.rules).map(button).join('')}</div>${s.pushed ? '' : '<button class="wide" data-action="push">Schieben</button>'}</div>`;
 }
 
 const sum = (h: HandScore) => h.stich + h.weis + h.stoeck + h.match;
@@ -117,10 +120,15 @@ function slate(s: GameState): string {
   const weis = s.shownWeis.length
     ? s.shownWeis.map((w) => `<li>${NAMES[w.player]}: ${weisLabel(w.weis)} (${w.weis.points})</li>`).join('')
     : (s.tricks.length === 0 || s.silent.includes(0)) && own.length ? own.map((w) => `<li>Du${s.silent.includes(0) ? ', verschwiegen' : ''}: ${weisLabel(w)} (${w.points})</li>`).join('') : '<li class="dim">keiner</li>';
+  const mine = s.contract !== null && s.contract < 4 ? originalHand(s, 0).filter((c) => isStoeckCard(c, s.contract as 0)).length : 0;
+  const stoeck = s.stoeckBy !== null ? `<p><b>${NAMES[s.stoeckBy]}: +${stoeckPoints(s)}</b></p>`
+    : mine === 2 ? `<p>Du hast König und Ober. Sie zählen +${stoeckPoints(s)}, sobald du beide gespielt hast.</p>`
+      : `<p class="dim">${s.contract !== null && s.contract >= 4 ? 'nur mit Trumpf' : 'noch keine'}</p>`;
   const last = s.tricks.at(-1);
   return `<aside class="slate" aria-label="Jasstafel"><div class="score">${team(0, 'Ihr')}${team(1, 'Gegner')}<p class="dim">Ziel ${s.rules.target}</p>${hidden ? '<button class="thank" data-action="thank">Bedanken</button>' : ''}</div>
     <section><h3>Ansage</h3>${contract}</section>
-    <section><h3>Weis</h3><ul>${weis}${s.stoeckBy === null ? '' : `<li>${NAMES[s.stoeckBy]}: Stöck (20)</li>`}</ul></section>
+    <section><h3>Weis</h3><ul>${weis}</ul></section>
+    <section class="stoeck"><h3>Stöck</h3>${stoeck}</section>
     <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardSvg(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
     <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="new">Neue Partie</button></nav></aside>`;
 }
@@ -132,13 +140,23 @@ export function render(s: GameState, settings: Settings, fresh: boolean, weisen:
     <div class="centre">${centre}</div>${ownWeis(s, weisen)}<p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s)}`;
 }
 
+export function newGameDialog(settings: Settings, running: boolean): string {
+  const option = (value: string, label: string, text: string, checked: boolean) =>
+    `<label><input type="radio" name="art" value="${value}" ${checked ? 'checked' : ''}> <span><b>${label}</b><br>${text}</span></label>`;
+  return `<form method="dialog"><h2>Neue Partie</h2>${running ? '<p>Der jetzige Spielstand geht verloren.</p>' : ''}
+    <fieldset><legend>Was möchtest du spielen?</legend>
+      ${option('schieber', 'Nur Schieber', 'Trumpf, Obenabe und Uneufe', !settings.slalom)}
+      ${option('slalom', 'Schieber mit Slalom', 'Zusätzlich darf Slalom angesagt werden', settings.slalom)}</fieldset>
+    <button class="wide primary" value="restart">Neue Partie</button><button class="wide" value="cancel">Abbrechen</button></form>`;
+}
+
 export function settingsDialog(settings: Settings): string {
   const radio = (name: string, value: string, label: string, checked: boolean) =>
     `<label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
   return `<form method="dialog"><h2>Einstellungen</h2>
     <fieldset><legend>Zählweise (gilt ab der nächsten Partie)</legend>
-      ${radio('preset', 'standard', `Undenufe und Slalom vierfach, bis ${RULE_PRESETS.standard.target}`, settings.preset === 'standard')}
-      ${radio('preset', 'swisslos', `Obenabe, Undenufe und Slalom dreifach, bis ${RULE_PRESETS.swisslos.target}`, settings.preset === 'swisslos')}
+      ${radio('preset', 'standard', `Uneufe und Slalom vierfach, bis ${RULE_PRESETS.standard.target}`, settings.preset === 'standard')}
+      ${radio('preset', 'swisslos', `Obenabe, Uneufe und Slalom dreifach, bis ${RULE_PRESETS.swisslos.target}`, settings.preset === 'swisslos')}
       ${radio('preset', 'einfach', `Alles einfach, bis ${RULE_PRESETS.einfach.target}`, settings.preset === 'einfach')}</fieldset>
     <fieldset><legend>Bedanken (gilt ab der nächsten Partie)</legend>
       ${radio('thanks', 'auto', 'Automatisch, sobald das Ziel erreicht ist', !settings.manualThanks)}
@@ -150,14 +168,14 @@ export function settingsDialog(settings: Settings): string {
 
 export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <p>Du spielst mit Vreni gegen Köbi und Ruedi. Die Vorhand sagt an oder schiebt zum Partner, spielt aber immer die erste Karte aus.</p>
-  <h3>Rangfolge</h3><p>Trumpf: Under (Puur), Neun (Nell), Ass, König, Ober, Banner, Acht, Sieben, Sechs. Sonst sticht das Ass, bei Undenufe die Sechs. Im Slalom wechselt die Richtung nach jedem Stich.</p>
+  <h3>Rangfolge</h3><p>Trumpf: Under (Puur), Neun (Nell), Ass, König, Ober, Banner, Acht, Sieben, Sechs. Sonst sticht das Ass, bei Uneufe die Sechs. Im Slalom wechselt die Richtung nach jedem Stich.</p>
   <h3>Farbe angeben</h3><p>Du gibst die ausgespielte Farbe an oder stichst mit Trumpf. Untertrumpfen ist verboten, solange du noch andere Karten hast. Den Puur musst du nicht geben, wenn er dein einziger Trumpf ist.</p>
-  <h3>Anziehen</h3><p>Du hast in einer Farbe den König und kleine Karten, aber das Ass fehlt? Spiel die tiefste davon aus. So fällt das Ass, und Vreni weiss, dass du dort stark bist, und bringt die Farbe zurück. Mit König und Ober spielst du den König. Bei Undenufe ist alles gespiegelt.</p>
+  <h3>Anziehen</h3><p>Du hast in einer Farbe den König und kleine Karten, aber das Ass fehlt? Spiel die tiefste davon aus. So fällt das Ass, und Vreni weiss, dass du dort stark bist, und bringt die Farbe zurück. Mit König und Ober spielst du den König. Bei Uneufe ist alles gespiegelt.</p>
   <p>Vreni macht es genauso. Achte auf den Hinweis «angezogen» neben dem Namen.</p>
   <h3>Verwerfen</h3><p>Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.</p>
   <h3>Weitere Zeichen</h3><ul>
   <li><b>Nell vor Puur:</b> Wer mit dem Nell eröffnet, hat auch den Puur. Du kannst also schmieren.</li>
-  <li><b>Nachschmeissen:</b> Sagt die Vorhand selbst Obenabe an und spielt ein Ass, gibt der Partner im ersten Stich den König derselben Farbe. Bei Undenufe gibt er die Sieben auf die Sechs.</li>
+  <li><b>Nachschmeissen:</b> Sagt die Vorhand selbst Obenabe an und spielt ein Ass, gibt der Partner im ersten Stich den König derselben Farbe. Bei Uneufe gibt er die Sieben auf die Sechs.</li>
   <li><b>Hoch-tief:</b> Mit genau zwei Trümpfen gibt der Partner des Ansagers zuerst den höheren, mit mehr den tiefsten. Nell und Puur sind ausgenommen.</li>
   <li><b>Slalom:</b> Die erste verworfene Karte zeigt die Richtung: über dem Banner oben, darunter unten.</li></ul>
   <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>

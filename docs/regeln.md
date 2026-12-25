@@ -8,9 +8,11 @@ Massgebend für Spiel und Tests. «Annahme» heisst: Die Quellen gehen auseinand
 - Im ersten Spiel ist Vorhand, wer die Rosen-Sieben hat, danach wandert sie nach rechts. (Annahme)
 - Die Vorhand sagt an oder schiebt. Der Partner muss dann ansagen. Die Vorhand spielt immer aus.
 
+- Vor jeder Partie wählt man «Nur Schieber» (Trumpf, Obenabe, Uneufe) oder «Schieber mit Slalom».
+
 ## Karten
 
-| Karte | Trumpf | Nebenfarbe | Obenabe | Undenufe |
+| Karte | Trumpf | Nebenfarbe | Obenabe | Uneufe |
 | --- | --- | --- | --- | --- |
 | Ass | 11 | 11 | 11 | 0 |
 | König | 4 | 4 | 4 | 4 |
@@ -32,27 +34,27 @@ Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Ban
 ## Weisen und Stöck
 
 - Folgen ab drei Karten: 20, 50, 100, 150, 200, 250, 300. Vier Gleiche 100, vier Neuner 150, vier Under 200. Vier Sechser, Siebner und Achter zählen auch. (Annahme)
-- Das Team mit dem höchsten Weis schreibt alle seine Weise. Gleichstand: mehr Karten, höhere Karte (bei Undenufe tiefere), Trumpf, wer zuerst an der Reihe war.
+- Das Team mit dem höchsten Weis schreibt alle seine Weise. Gleichstand: mehr Karten, höhere Karte (bei Uneufe tiefere), Trumpf, wer zuerst an der Reihe war.
 - Eine Karte zählt nur in einem Weis. (Annahme)
 - Gewiesen wird mit der ersten eigenen Karte. Man darf einen Weis verschweigen; die Computerspieler weisen immer. Stöck (Trumpf König und Ober) geben 20 mit der zweiten Karte.
 
 ## Zählen
 
-- Von Timo entschieden: Eichel und Rosen ×1, Schellen und Schilten ×2, Obenabe ×3, Undenufe ×4, Slalom ×4, Ziel 3000.
+- Von Timo entschieden: Eichel und Rosen ×1, Schellen und Schilten ×2, Obenabe ×3, Uneufe ×4, Slalom ×4, Ziel 3000.
 - Der Faktor gilt auch für Weise, Stöck und Matsch.
 - Gezählt wird in der Reihenfolge Stöck, Wys, Stich. Wer das Ziel erreicht, gewinnt sofort. (Annahme)
 - Einstellung «Bedanken von Hand»: Die Punkte des laufenden Spiels sind verdeckt, du bedankst dich selbst. Zu früh bedankt heisst verloren, und bis dahin können die Gegner zuvorkommen. Sie bedanken sich sofort. Nach dem letzten Stich wird offen abgerechnet.
 
 ## Anziehen
 
-Mit der tiefsten Karte einer starken Farbe ausspielen, deren höchste Karte fehlt. König braucht eine kleine Karte dazu, Ober zwei. Mit König und Ober spielt man den König. Der Partner nimmt wenn möglich den Stich und bringt die Farbe zurück. Undenufe ist gespiegelt, die Sieben zieht man nicht zu zweit an. Im Slalom muss die Farbe auch in Gegenrichtung tragen.
+Mit der tiefsten Karte einer starken Farbe ausspielen, deren höchste Karte fehlt. König braucht eine kleine Karte dazu, Ober zwei. Mit König und Ober spielt man den König. Der Partner nimmt wenn möglich den Stich und bringt die Farbe zurück. Uneufe ist gespiegelt, die Sieben zieht man nicht zu zweit an. Im Slalom muss die Farbe auch in Gegenrichtung tragen.
 
 Verwerfen: Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.
 
 ## Weitere Zeichen
 
 - Nell vor Puur: Wer mit dem Nell eröffnet, hat auch den Puur. Der Partner darf schmieren.
-- Nachschmeissen: Sagt die Vorhand selbst Obenabe an und spielt im ersten Stich ein Ass, gibt der Partner den König derselben Farbe, bei Undenufe die Sieben auf die Sechs.
+- Nachschmeissen: Sagt die Vorhand selbst Obenabe an und spielt im ersten Stich ein Ass, gibt der Partner den König derselben Farbe, bei Uneufe die Sieben auf die Sechs.
 - Hoch-tief: Mit genau zwei Trümpfen gibt der Partner des Ansagers zuerst den höheren, mit drei oder mehr den tiefsten. Nicht mit Nell oder Puur. Die Computerspieler tun es nur, wenn der Stich sicher beim Ansager bleibt.
 - Slalom: Die erste verworfene Karte zeigt die Richtung, über dem Banner oben, darunter unten. Die Computerspieler geben dieses Zeichen nur, wenn es fast nichts kostet.
 
