@@ -1,9 +1,9 @@
 import { NEUN, SUITS, UNDER, rankOf, suitOf } from '../engine/cards.ts';
 import type { Card, Rng } from '../engine/cards.ts';
-import { CONTRACTS, cardPoints, isStoeckCard, legalCards, valueMode } from '../engine/rules.ts';
+import { CONTRACTS, OBENABE, UNDENUFE, cardPoints, isStoeckCard, legalCards, valueMode } from '../engine/rules.ts';
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
-import { policy } from './policy.ts';
+import { findSign, findSlalomSign, policy } from './policy.ts';
 import { cloneTable, mayHold, modeOf, newTable, observe, playerToAct, strongerOut, tableFrom } from './table.ts';
 import type { Table, View } from './table.ts';
 
@@ -18,11 +18,22 @@ export const DEFAULT_BOT: BotOptions = { worlds: 40, signals: true };
 /** Unter diesem erwarteten Vorsprung, mal höchster Faktor, schiebt die Vorhand. */
 const PUSH_BELOW = 22;
 
+/** So viele Punkte darf ein Zeichen in der Simulation höchstens kosten. */
+const SIGN_BONUS = 8;
+
 /** Wie gut passt die Karte zu dem, was der Spieler gezeigt hat? */
 function likelihood(t: Table, player: number, c: Card, signals: boolean): number {
   const suit = suitOf(c);
   let w = 1;
   if (suit === t.contract && player === t.declarer) w *= rankOf(c) === UNDER || rankOf(c) === NEUN ? 2.5 : 1.5;
+  if (signals) {
+    // Zeichen sind Abmachungen, keine Gewissheit: Menschen halten sich nicht immer daran.
+    if (suit === t.contract && rankOf(c) === UNDER && player === t.puur) w *= 25;
+    if (suit === t.contract && t.trumpless & (1 << player)) w *= 0.1;
+    if (t.denied[player] === c) w *= 0.05;
+    const dir = t.direction[player];
+    if (dir >= 0 && strongerOut(c, t.seen, dir === OBENABE ? OBENABE : UNDENUFE, []) <= 1) w *= 2;
+  }
   if (signals && suit !== t.contract) {
     const out = strongerOut(c, t.seen, modeOf(t), []);
     if (t.strong[player] === suit && (out === 1 || out === 2)) w *= 4;
@@ -105,8 +116,12 @@ export function chooseCard(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT)
     }
   }
   // Bei fast gleichwertigen Karten gewinnt der übliche Zug, damit der Partner ihn lesen kann.
+  // Ein Zeichen zählt mehr, denn es nützt nur, wenn der Partner sich darauf verlassen kann.
   const usual = policy(v.hand, t, options.signals);
-  scores.set(usual, scores.get(usual)! + 3 * options.worlds);
+  const isSign = options.signals && findSign(v.hand, legal, t) === usual;
+  scores.set(usual, scores.get(usual)! + (isSign ? SIGN_BONUS : 3) * options.worlds);
+  const slalom = options.signals ? findSlalomSign(v.hand, legal, t) : null;
+  if (slalom !== null) scores.set(slalom, scores.get(slalom)! + 4 * options.worlds);
   return legal.reduce((a, b) => (scores.get(b)! > scores.get(a)! ? b : a));
 }
 

@@ -9,7 +9,7 @@ Schieber für eine Person im Browser am PC: Timo mit Computer-Partner gegen zwei
 - `npm run build`: Typprüfung und `dist/index.html` (eine einzige Datei)
 - `npm run e2e`: Browser-Tests gegen `dist`, vorher bauen
 - `npm run check`: alles zusammen, wie in der CI
-- `npm run arena -- 1000 16`: misst, was Anziehen den Computerspielern bringt
+- `npm run arena -- 1000 16`: misst, was die Zeichen den Computerspielern bringen; weitere Angaben: erstes Blatt, feste Ansage 0 bis 7
 
 ## Aufbau
 

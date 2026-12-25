@@ -110,6 +110,14 @@ test('Bedanken von Hand: Punkte verdeckt, zu früh bedankt verliert', async ({ p
   await expect(page.locator('.summary')).toContainText('Zu früh bedankt');
 });
 
+test('Nell vor Puur wird am Tisch angezeigt', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jass.einstellungen.v1', '{"speed":"langsam"}'));
+  await withGame(page, fixedGame());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Eichel Neun' }).click();
+  await expect(page.locator('.seat.unten')).toContainText('zeigt den Puur');
+});
+
 test('mit der Tastatur spielbar', async ({ page }) => {
   await fast(page);
   await page.goto('/');

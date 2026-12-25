@@ -1,7 +1,7 @@
-import { BANNER, SUITS, UNDER, card, suitOf } from '../engine/cards.ts';
+import { ASS, BANNER, KOENIG, NEUN, SECHS, SIEBEN, SUITS, UNDER, card, rankOf, suitOf } from '../engine/cards.ts';
 import type { Card } from '../engine/cards.ts';
 import type { GameState, Trick, Play, Player } from '../engine/game.ts';
-import { modeAt, strength, winningIndex } from '../engine/rules.ts';
+import { OBENABE, UNDENUFE, isSlalom, modeAt, strength, winningIndex } from '../engine/rules.ts';
 import type { Contract, Mode, RuleConfig } from '../engine/rules.ts';
 import type { Weis } from '../engine/weis.ts';
 
@@ -38,17 +38,30 @@ export interface Table {
   strong: Int8Array;
   /** Bitmaske je Spieler: verworfene, also schwache Farben. */
   weak: Uint8Array;
+  /** Wer mit dem Nell eröffnet hat und damit den Puur zeigt, sonst -1. */
+  puur: number;
+  /** Karte, die der Spieler beim Nachschmeissen nicht gegeben hat und darum kaum hält, sonst -1. */
+  denied: Int8Array;
+  /** Erster zugegebener Trumpf je Spieler, sonst -1. */
+  firstTrump: Int8Array;
+  /** Bitmaske der Spieler, die mit Hoch-tief gezeigt haben, dass sie keinen Trumpf mehr haben. */
+  trumpless: number;
+  /** Slalom: Richtung, in der der Spieler den Stich übernehmen will (Obenabe oder Undenufe), sonst -1. */
+  direction: Int8Array;
   tricksWon: [number, number];
 }
 
 export const newTable = (contract: Contract, declarer: number, leader: number): Table => ({
   contract, declarer, trickNo: 0, leader, trick: [], seen: new Uint8Array(36), voids: new Uint8Array(4),
-  strong: new Int8Array(4).fill(-1), weak: new Uint8Array(4), tricksWon: [0, 0],
+  strong: new Int8Array(4).fill(-1), weak: new Uint8Array(4), puur: -1,
+  denied: new Int8Array(4).fill(-1), firstTrump: new Int8Array(4).fill(-1), trumpless: 0,
+  direction: new Int8Array(4).fill(-1), tricksWon: [0, 0],
 });
 
 export const cloneTable = (t: Table): Table => ({
   ...t, trick: [...t.trick], seen: t.seen.slice(), voids: t.voids.slice(),
-  strong: t.strong.slice(), weak: t.weak.slice(), tricksWon: [...t.tricksWon],
+  strong: t.strong.slice(), weak: t.weak.slice(), denied: t.denied.slice(),
+  firstTrump: t.firstTrump.slice(), direction: t.direction.slice(), tricksWon: [...t.tricksWon],
 });
 
 export const modeOf = (t: Table): Mode => modeAt(t.contract, t.trickNo);
@@ -75,12 +88,46 @@ export function isAnziehen(c: Card, seen: Uint8Array, mode: Mode): boolean {
   return out > 0 && (out === 1 || strength(c, mode) <= BANNER);
 }
 
+/**
+ * Nachschmeissen: Sagt die Vorhand selbst Obenabe an und spielt ein Ass, soll der Partner den König
+ * derselben Farbe geben; bei Undenufe die Sieben auf die Sechs. Gibt die verlangte Karte zurück.
+ */
+export function wantedByLead(t: Table): Card {
+  if (t.trickNo !== 0 || t.trick.length !== 2 || t.leader !== t.declarer) return -1;
+  const led = t.trick[0];
+  if (t.contract === OBENABE && rankOf(led) === ASS) return card(suitOf(led), KOENIG);
+  if (t.contract === UNDENUFE && rankOf(led) === SECHS) return card(suitOf(led), SIEBEN);
+  return -1;
+}
+
+const isPuurOrNell = (c: Card): boolean => rankOf(c) === UNDER || rankOf(c) === NEUN;
+
+/** Liest die Zeichen, die nicht mit Anziehen oder Verwerfen zu tun haben. */
+function observeSigns(t: Table, player: number, c: Card, mode: Mode): void {
+  if (mode < 4 && suitOf(c) === mode) {
+    if (t.trick.length === 0 && rankOf(c) === NEUN && !t.seen[card(mode, UNDER)]) t.puur = player;
+    if (rankOf(c) === UNDER) t.puur = -1;
+    if (t.trick.length > 0 && suitOf(t.trick[0]) === mode && player === (t.declarer + 2) % 4) {
+      const first = t.firstTrump[player];
+      if (first === -1) t.firstTrump[player] = c;
+      else if (!isPuurOrNell(first) && !isPuurOrNell(c) && strength(c, mode) < strength(first, mode)) t.trumpless |= 1 << player;
+    }
+  }
+  const wanted = wantedByLead(t);
+  if (wanted >= 0 && c !== wanted && !t.seen[wanted]) t.denied[player] = wanted;
+  const firstDiscard = t.trick.length > 0 && suitOf(c) !== suitOf(t.trick[0]) && t.voids[player] === 0;
+  if (isSlalom(t.contract) && firstDiscard && rankOf(c) !== BANNER) {
+    t.direction[player] = rankOf(c) > BANNER ? OBENABE : UNDENUFE;
+  }
+}
+
 /** Verarbeitet eine offen gespielte Karte. Gibt den Stichgewinner zurück, wenn der Stich voll ist. */
 export function observe(t: Table, c: Card): number {
   const player = playerToAct(t);
   const mode = modeOf(t);
   const suit = suitOf(c);
 
+  observeSigns(t, player, c, mode);
   if (t.trick.length === 0) {
     if (isAnziehen(c, t.seen, mode)) t.strong[player] = suit;
   } else {
@@ -122,4 +169,8 @@ export function mayHold(t: Table, player: number, c: Card): boolean {
 export const signalsOf = (t: Table) => ({
   strong: [...t.strong],
   weak: [...t.weak].map((mask) => SUITS.filter((s) => mask & (1 << s))),
+  puur: t.puur,
+  denied: [...t.denied].map((c) => (c >= 0 && !t.seen[c] ? c : -1)),
+  trumpless: [0, 1, 2, 3].map((p) => (t.trumpless & (1 << p)) !== 0),
+  direction: [...t.direction],
 });

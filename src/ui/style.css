@@ -100,6 +100,7 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 
 dialog { max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border: 0; border-radius: 10px; padding: 22px 26px; width: min(560px, 92vw); color-scheme: light; box-shadow: 0 20px 60px #000a; }
 dialog::backdrop { background: #0009; }
+dialog ul { padding-left: 20px; line-height: 1.5; }
 dialog h3 { font-size: 1rem; margin: 12px 0 2px; } dialog p { line-height: 1.5; }
 fieldset { border: 1px solid #cfc3ab; border-radius: 6px; margin: 0 0 12px; display: grid; gap: 6px; } legend { font-weight: 600; padding: 0 4px; }
 
