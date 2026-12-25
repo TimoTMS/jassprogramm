@@ -17,6 +17,15 @@ npm run build
 
 Danach `dist/index.html` per Doppelklick öffnen. Zum Entwickeln: `npm run dev`.
 
+## Veröffentlichen
+
+Das Spiel läuft als statische Seite auf Cloudflare Workers, eingerichtet in `wrangler.jsonc`. Mit angemeldetem Cloudflare-Konto:
+
+```
+npm run build
+npx wrangler deploy
+```
+
 ## Mehr
 
 - [Regeln](docs/regeln.md)
