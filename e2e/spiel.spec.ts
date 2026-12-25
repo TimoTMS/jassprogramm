@@ -148,6 +148,19 @@ test('Nell vor Puur wird am Tisch angezeigt', async ({ page }) => {
   await expect(page.locator('.seat.unten')).toContainText('zeigt den Puur');
 });
 
+test('jede der 36 Karten hat ein eigenes, ladbares Bild', async ({ page }) => {
+  await page.goto('/');
+  const images = await page.evaluate(async () => Promise.all(Array.from({ length: 36 }, async (_, c) => {
+    const probe = document.body.appendChild(Object.assign(document.createElement('span'), { className: `face k${c}` }));
+    const url = getComputedStyle(probe).backgroundImage.slice(5, -2);
+    const image = Object.assign(new Image(), { src: url });
+    await image.decode();
+    return { url, width: image.naturalWidth };
+  })));
+  expect(new Set(images.map((i) => i.url)).size).toBe(36);
+  expect(images.every((i) => i.width === 256)).toBe(true);
+});
+
 test('mit der Tastatur spielbar', async ({ page }) => {
   await fast(page);
   await page.goto('/');

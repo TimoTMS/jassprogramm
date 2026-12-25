@@ -5,7 +5,7 @@ import * as game from './engine/game.ts';
 import type { GameState } from './engine/game.ts';
 import { RULE_PRESETS } from './engine/rules.ts';
 import type { Contract } from './engine/rules.ts';
-import { SYMBOLS } from './ui/cardArt.ts';
+import { CARD_STYLES, SYMBOLS } from './ui/cardArt.ts';
 import { PACE, loadGame, loadSettings, saveGame, saveSettings } from './ui/settings.ts';
 import type { Settings } from './ui/settings.ts';
 import { helpDialog, newGameDialog, render, settingsDialog } from './ui/view.ts';
@@ -15,6 +15,7 @@ const rng = cryptoRng;
 const app = document.querySelector<HTMLDivElement>('#app')!;
 const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 document.body.insertAdjacentHTML('afterbegin', SYMBOLS);
+document.head.append(Object.assign(document.createElement('style'), { textContent: CARD_STYLES }));
 
 let settings: Settings = loadSettings();
 const deal = () => game.newGame(rng, { ...RULE_PRESETS[settings.preset], manualThanks: settings.manualThanks, slalom: settings.slalom });

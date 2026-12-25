@@ -22,3 +22,7 @@ Danach `dist/index.html` per Doppelklick öffnen. Zum Entwickeln: `npm run dev`.
 - [Regeln](docs/regeln.md)
 - [Offene Aufgaben](docs/backlog.md)
 - Die Agenten für Claude Code liegen in `.claude/agents`: `jass-regeln`, `jass-ki`, `ui-ux`, `testing`, `security`, `devops` und `scrum-master`.
+
+## Kartenbilder
+
+Zugeschnitten aus einem Foto von Beat Ruest, CC BY-SA 4.0. Details in [src/ui/karten/LIZENZ.md](src/ui/karten/LIZENZ.md).
