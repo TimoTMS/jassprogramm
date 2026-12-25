@@ -7,7 +7,7 @@ import { OBENABE, RULE_PRESETS, SLALOM_OBEN, UNDENUFE, contractsFor, isSlalom, i
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
 import type { Weis } from '../engine/weis.ts';
-import { RANK_NAMES, SUIT_NAMES, cardName, cardSvg, suitIcon } from './cardArt.ts';
+import { RANK_NAMES, SUIT_NAMES, cardName, cardFace, suitIcon } from './cardArt.ts';
 import type { Settings } from './settings.ts';
 
 export const NAMES = ['Du', 'Köbi', 'Vreni', 'Ruedi'];
@@ -57,7 +57,7 @@ const stoeckPoints = (s: GameState): number => 20 * s.rules.multipliers[s.contra
 function trick(s: GameState, fresh: boolean): string {
   const holder = s.phase === 'trickEnd' ? trickHolder(s) : null;
   return `<div class="trick">${s.trick.map((p, i) =>
-    `<div class="played ${SEATS[p.player]} ${fresh && i === s.trick.length - 1 ? 'fresh' : ''} ${holder === p.player ? 'wins' : ''}" role="img" aria-label="${NAMES[p.player]}: ${cardName(p.card)}">${cardSvg(p.card)}</div>`).join('')}${stoeckOnTable(s) ? `<div class="call" role="status">${s.stoeckBy === 0 ? 'Du hast' : `${NAMES[s.stoeckBy!]} hat`} Stöck! +${stoeckPoints(s)}</div>` : ''}</div>`;
+    `<div class="played ${SEATS[p.player]} ${fresh && i === s.trick.length - 1 ? 'fresh' : ''} ${holder === p.player ? 'wins' : ''}" role="img" aria-label="${NAMES[p.player]}: ${cardName(p.card)}">${cardFace(p.card)}</div>`).join('')}${stoeckOnTable(s) ? `<div class="call" role="status">${s.stoeckBy === 0 ? 'Du hast' : `${NAMES[s.stoeckBy!]} hat`} Stöck! +${stoeckPoints(s)}</div>` : ''}</div>`;
 }
 
 function hand(s: GameState): string {
@@ -65,7 +65,7 @@ function hand(s: GameState): string {
   const legal = mine ? legalFor(s) : [];
   const button = (c: Card) => {
     const ok = legal.includes(c);
-    return `<button class="card ${mine ? (ok ? 'legal' : 'illegal') : ''}" data-card="${c}" ${ok ? '' : 'aria-disabled="true"'} aria-label="${cardName(c)}" title="${cardName(c)}">${cardSvg(c)}</button>`;
+    return `<button class="card ${mine ? (ok ? 'legal' : 'illegal') : ''}" data-card="${c}" ${ok ? '' : 'aria-disabled="true"'} aria-label="${cardName(c)}" title="${cardName(c)}">${cardFace(c)}</button>`;
   };
   return `<div class="hand" role="group" aria-label="Deine Karten">${s.hands[0].map(button).join('')}</div>`;
 }
@@ -129,7 +129,7 @@ function slate(s: GameState): string {
     <section><h3>Ansage</h3>${contract}</section>
     <section><h3>Weis</h3><ul>${weis}</ul></section>
     <section class="stoeck"><h3>Stöck</h3>${stoeck}</section>
-    <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardSvg(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
+    <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardFace(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
     <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="new">Neue Partie</button></nav></aside>`;
 }
 
@@ -179,4 +179,5 @@ export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <li><b>Hoch-tief:</b> Mit genau zwei Trümpfen gibt der Partner des Ansagers zuerst den höheren, mit mehr den tiefsten. Nell und Puur sind ausgenommen.</li>
   <li><b>Slalom:</b> Die erste verworfene Karte zeigt die Richtung: über dem Banner oben, darunter unten.</li></ul>
   <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>
-  <button class="wide primary" value="ok">Weiterspielen</button></form>`;
+  <p class="credit">Kartenbilder: zugeschnitten und farblich angepasst aus <a href="https://commons.wikimedia.org/wiki/File:Spielkarten_(1).jpg" target="_blank" rel="noopener noreferrer">«Spielkarten (1)»</a> von Beat Ruest, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+  <button class="wide primary" value="ok" autofocus>Weiterspielen</button></form>`;
