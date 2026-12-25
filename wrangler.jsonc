@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "jassprogramm",
+  "compatibility_date": "2026-12-01",
+  // Nur statische Dateien aus dem Bau, kein Code auf dem Server.
+  "assets": { "directory": "./dist" }
+}
