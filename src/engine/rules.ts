@@ -1,7 +1,7 @@
 import { ACHT, ASS, KOENIG, OBER, SECHS, UNDER, rankOf, suitOf } from './cards.ts';
 import type { Card } from './cards.ts';
 
-/** Wie ein einzelner Stich gewertet wird: 0..3 = Trumpffarbe, 4 = Obenabe, 5 = Undenufe. */
+/** Wie ein einzelner Stich gewertet wird: 0..3 = Trumpffarbe, 4 = Obenabe, 5 = Uneufe. */
 export type Mode = 0 | 1 | 2 | 3 | 4 | 5;
 /** Was angesagt wird: alle Modi, dazu Slalom mit Beginn oben oder unten. */
 export type Contract = Mode | 6 | 7;
@@ -9,6 +9,10 @@ export const OBENABE = 4, UNDENUFE = 5, SLALOM_OBEN = 6, SLALOM_UNTEN = 7;
 export const CONTRACTS: readonly Contract[] = [0, 1, 2, 3, 4, 5, 6, 7];
 
 export const isSlalom = (k: Contract): boolean => k >= SLALOM_OBEN;
+
+/** Erlaubte Ansagen; ältere gespeicherte Partien kennen die Angabe slalom noch nicht. */
+export const contractsFor = (rules: RuleConfig): readonly Contract[] =>
+  rules.slalom === false ? CONTRACTS.filter((k) => !isSlalom(k)) : CONTRACTS;
 
 /** Stichrichtung im Stich Nummer trickNo (ab 0); nur Slalom wechselt ab. */
 export function modeAt(k: Contract, trickNo: number): Mode {
@@ -21,7 +25,7 @@ export const valueMode = (k: Contract): Mode => modeAt(k, 0);
 
 /** Hausregeln: alles, worüber am Jasstisch diskutiert wird, steht hier. */
 export interface RuleConfig {
-  /** Faktor je Ansage: Eichel, Rosen, Schellen, Schilten, Obenabe, Undenufe, Slalom oben, Slalom unten. */
+  /** Faktor je Ansage: Eichel, Rosen, Schellen, Schilten, Obenabe, Uneufe, Slalom oben, Slalom unten. */
   multipliers: readonly number[];
   target: number;
   matchBonus: number;
@@ -30,9 +34,11 @@ export interface RuleConfig {
   lowestQuartet: number;
   /** Deine Partei muss sich selbst bedanken; sonst endet die Partie beim Ziel von allein. */
   manualThanks: boolean;
+  /** false: nur Schieber mit Trumpf, Obenabe und Uneufe. */
+  slalom: boolean;
 }
 
-const BASE = { matchBonus: 100, lastTrickBonus: 5, lowestQuartet: SECHS, manualThanks: false };
+const BASE = { matchBonus: 100, lastTrickBonus: 5, lowestQuartet: SECHS, manualThanks: false, slalom: true };
 export const RULE_PRESETS = {
   standard: { ...BASE, multipliers: [1, 1, 2, 2, 3, 4, 4, 4], target: 3000 },
   swisslos: { ...BASE, multipliers: [1, 1, 2, 2, 3, 3, 3, 3], target: 2500 },

@@ -1,6 +1,6 @@
 import { NEUN, SUITS, UNDER, rankOf, suitOf } from '../engine/cards.ts';
 import type { Card, Rng } from '../engine/cards.ts';
-import { CONTRACTS, OBENABE, UNDENUFE, cardPoints, isStoeckCard, legalCards, valueMode } from '../engine/rules.ts';
+import { OBENABE, UNDENUFE, cardPoints, contractsFor, isStoeckCard, legalCards, valueMode } from '../engine/rules.ts';
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
 import { findSign, findSlalomSign, policy } from './policy.ts';
@@ -128,7 +128,7 @@ export function chooseCard(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT)
 /** Erwarteter Vorsprung je Ansage, Faktor eingerechnet. */
 export function rateContracts(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): { contract: Contract; value: number }[] {
   const weis = findWeis(v.hand, v.rules).reduce((s, w) => s + w.points, 0);
-  return CONTRACTS.map((contract) => {
+  return contractsFor(v.rules).map((contract) => {
     const t = newTable(contract, v.me, v.forehand);
     let sum = 0;
     for (let i = 0; i < options.worlds; i++) {

@@ -50,5 +50,5 @@ for (let i = first; i < first + games; i++) {
 const mean = diffs.reduce((x, y) => x + y, 0) / games;
 const se = Math.sqrt(diffs.reduce((x, y) => x + (y - mean) ** 2, 0) / (games - 1) / games);
 console.log(`Vorteil mit Zeichen: ${mean.toFixed(1)} ± ${(1.96 * se).toFixed(1)} Punkte pro Spiel ohne Faktor (${games} Verteilungen, 95 %)`);
-console.log(`Ansagen (Eichel, Rosen, Schellen, Schilten, Obenabe, Undenufe, Slalom oben, Slalom unten): ${contracts.join(', ')}`);
+console.log(`Ansagen (Eichel, Rosen, Schellen, Schilten, Obenabe, Uneufe, Slalom oben, Slalom unten): ${contracts.join(', ')}`);
 console.log(`Geschoben: ${pushed}, Zeit pro Spiel: ${((performance.now() - start) / games / 2).toFixed(0)} ms`);

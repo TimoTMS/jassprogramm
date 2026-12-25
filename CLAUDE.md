@@ -1,6 +1,6 @@
 # Jassprogramm
 
-Schieber für eine Person im Browser am PC: Timo mit Computer-Partner gegen zwei Computergegner. Deutschschweizer Karten, Trumpf, Obenabe, Undenufe und Slalom.
+Schieber für eine Person im Browser am PC: Timo mit Computer-Partner gegen zwei Computergegner. Deutschschweizer Karten, Trumpf, Obenabe, Uneufe und Slalom.
 
 ## Befehle
 

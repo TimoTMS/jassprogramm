@@ -29,7 +29,7 @@ export function findAnziehen(hand: readonly Card[], t: Table): Card | null {
     const missing = strongerOut(cards[0], t.seen, mode, hand);
     // Für jede fehlende höhere Karte braucht es eine kleine: König plus eine, Ober plus zwei.
     if (missing === 0 || missing > 2 || cards.length - 1 < missing) continue;
-    // Bei Undenufe die Sieben nicht zu zweit anziehen.
+    // Bei Uneufe die Sieben nicht zu zweit anziehen.
     if (mode === UNDENUFE && cards.length === 2) continue;
     // Im Slalom kommt die Farbe in Gegenrichtung zurück und muss auch dort tragen.
     if (isSlalom(t.contract)) {

@@ -2,7 +2,7 @@
 
 Ein Schieber für eine Person: Du spielst mit Vreni gegen Köbi und Ruedi, im Browser am PC, mit Deutschschweizer Karten.
 
-- Alle Trumpffarben, Obenabe, Undenufe und Slalom, mit Schieben, Weisen, Stöck und Matsch
+- Alle Trumpffarben, Obenabe, Uneufe und Slalom, mit Schieben, Weisen, Stöck und Matsch
 - Die Computerspieler ziehen an, verstehen dein Anziehen und sehen nie fremde Karten
 - Zählweise und Tempo einstellbar; der Spielstand bleibt im Browser gespeichert
 

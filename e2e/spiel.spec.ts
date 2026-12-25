@@ -64,8 +64,7 @@ test('Einstellungen gelten ab der nächsten Partie', async ({ page }) => {
   await page.getByLabel(/Alles einfach/).check();
   await page.getByRole('button', { name: 'Übernehmen' }).click();
   await page.getByRole('button', { name: 'Neue Partie' }).click();
-  const confirm = page.locator('dialog button[value="restart"]');
-  if (await confirm.isVisible()) await confirm.click();
+  await page.locator('dialog button[value="restart"]').click();
   await expect(page.getByText('Ziel 1000')).toBeVisible();
 });
 
@@ -108,6 +107,37 @@ test('Bedanken von Hand: Punkte verdeckt, zu früh bedankt verliert', async ({ p
   await expect(page.locator('[data-total="0"]')).toHaveText('0');
   await page.getByRole('button', { name: 'Bedanken' }).click();
   await expect(page.locator('.summary')).toContainText('Zu früh bedankt');
+});
+
+test('Stöck werden gross angezeigt und zählen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('jass.einstellungen.v1', '{"speed":"langsam"}'));
+  const state = fixedGame({ multipliers: [2, 1, 2, 2, 3, 4, 4, 4] });
+  // Der König ist schon gespielt, der Ober noch auf der Hand.
+  state.hands[0] = [0, 1, 2, 3, 4, 5, 6, 8];
+  state.hands[1] = [10, 11, 12, 13, 14, 15, 16, 17];
+  state.hands[2] = state.hands[2].slice(1);
+  state.hands[3] = state.hands[3].slice(1);
+  const plays = [7, 9, 18, 27].map((card, player) => ({ player, card }));
+  await withGame(page, { ...state, tricks: [{ plays, winner: 0, points: 4 }] });
+  await page.goto('/');
+  await expect(page.locator('.stoeck')).toContainText('Du hast König und Ober');
+  await page.getByRole('button', { name: 'Eichel Ober' }).click();
+  await expect(page.locator('.call')).toHaveText('Du hast Stöck! +40');
+  await expect(page.locator('.stoeck')).toContainText('Du: +40');
+  await expect(page.locator('[data-total="0"]')).toHaveText('40');
+});
+
+test('nur Schieber: keine Slalom-Ansage', async ({ page }) => {
+  await fast(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Neue Partie' }).click();
+  await page.getByLabel(/Nur Schieber/).check();
+  await page.locator('dialog button[value="restart"]').click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('jass.einstellungen.v1'))).toContain('"slalom":false');
+  await untilMyCall(page);
+  await expect(page.locator('[data-contract]')).toHaveCount(6);
+  await expect(page.locator('.chooser')).not.toContainText('Slalom');
+  await expect(page.locator('.chooser')).toContainText('Uneufe');
 });
 
 test('Nell vor Puur wird am Tisch angezeigt', async ({ page }) => {

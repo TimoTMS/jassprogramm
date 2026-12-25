@@ -54,6 +54,19 @@ describe('Zählen', () => {
     const s = finish(suitsDealt(SLALOM_OBEN));
     expect(s.hand[0]).toEqual({ stich: 628, weis: 2400, stoeck: 0, match: 400 });
   });
+  it('Stöck zählen für jeden Spieler, mal Faktor, in seiner Partei', () => {
+    for (const p of [0, 1, 2, 3] as const) {
+      const s = finish(suitsDealt(p as Contract));
+      expect(s.stoeckBy).toBe(p);
+      expect(s.hand[p % 2].stoeck).toBe(20 * endless.multipliers[p]);
+      expect(s.hand[1 - (p % 2)].stoeck).toBe(0);
+    }
+  });
+  it('nur Schieber: Slalom ist nicht erlaubt', () => {
+    const s = game.newGame(seededRng(1), { ...endless, slalom: false });
+    expect(() => game.chooseContract(s, SLALOM_OBEN)).toThrow();
+    expect(game.chooseContract(s, OBENABE).contract).toBe(OBENABE);
+  });
   it('Stöck zählen erst mit der zweiten Karte', () => {
     let s = suitsDealt(0);
     s = game.playCard(s, card(0, KOENIG));
