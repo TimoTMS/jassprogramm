@@ -78,6 +78,38 @@ test('Schieben gibt die Ansage dem Partner, du spielst trotzdem aus', async ({ p
   await expect(page.locator('.seat.oben')).toContainText('hat angesagt');
 });
 
+/** Partie mit festem Blatt: Du hast alle Eicheln, spielst aus, Eichel ist Trumpf. */
+const fixedGame = (rules = {}) => ({
+  rules: { matchBonus: 100, lastTrickBonus: 5, lowestQuartet: 0, multipliers: [1, 1, 2, 2, 3, 4, 4, 4], target: 3000, ...rules },
+  phase: 'play', hands: [0, 1, 2, 3].map((p) => Array.from({ length: 9 }, (_, i) => p * 9 + i)),
+  forehand: 0, pushed: false, contract: 0, declarer: 0, turn: 0, trick: [], tricks: [], shownWeis: [], stoeckBy: null,
+  hand: [0, 1].map(() => ({ stich: 0, weis: 0, stoeck: 0, match: 0 })), totals: [0, 0], winner: null,
+});
+const withGame = (page: Page, state: object) => page.addInitScript((s) => {
+  if (!localStorage.getItem('jass.partie.v1')) localStorage.setItem('jass.partie.v1', JSON.stringify(s));
+}, state);
+
+test('Weis verschweigen, auch in einer Partie aus der ersten Version', async ({ page }) => {
+  await fast(page);
+  await withGame(page, fixedGame());
+  await page.goto('/');
+  await page.getByLabel('Weis ansagen (300)').uncheck();
+  await page.locator('.card.legal').first().click();
+  await expect(page.locator('.slate')).toContainText('Köbi: Neunblatt Rosen');
+  await expect(page.locator('.slate')).not.toContainText('Du: Neunblatt');
+});
+
+test('Bedanken von Hand: Punkte verdeckt, zu früh bedankt verliert', async ({ page }) => {
+  await fast(page);
+  await withGame(page, fixedGame({ manualThanks: true }));
+  await page.goto('/');
+  await page.locator('.card.legal').first().click();
+  await expect(page.locator('.slate')).toContainText('Du: Neunblatt');
+  await expect(page.locator('[data-total="0"]')).toHaveText('0');
+  await page.getByRole('button', { name: 'Bedanken' }).click();
+  await expect(page.locator('.summary')).toContainText('Zu früh bedankt');
+});
+
 test('mit der Tastatur spielbar', async ({ page }) => {
   await fast(page);
   await page.goto('/');

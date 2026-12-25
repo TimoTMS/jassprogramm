@@ -28,9 +28,11 @@ export interface RuleConfig {
   lastTrickBonus: number;
   /** Tiefster Rang, von dem vier gleiche Karten als Weis zählen. */
   lowestQuartet: number;
+  /** Deine Partei muss sich selbst bedanken; sonst endet die Partie beim Ziel von allein. */
+  manualThanks: boolean;
 }
 
-const BASE = { matchBonus: 100, lastTrickBonus: 5, lowestQuartet: SECHS };
+const BASE = { matchBonus: 100, lastTrickBonus: 5, lowestQuartet: SECHS, manualThanks: false };
 export const RULE_PRESETS = {
   standard: { ...BASE, multipliers: [1, 1, 2, 2, 3, 4, 4, 4], target: 3000 },
   swisslos: { ...BASE, multipliers: [1, 1, 2, 2, 3, 3, 3, 3], target: 2500 },

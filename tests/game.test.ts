@@ -70,6 +70,34 @@ describe('Zählen', () => {
     expect(s.winner).toBe(0);
     expect(s.hand[0].stich).toBe(0);
   });
+  it('ein verschwiegener Weis zählt nicht und bleibt für andere unsichtbar', () => {
+    let s = suitsDealt(0);
+    s = game.playCard(s, game.legalFor(s)[0], false);
+    expect(s.silent).toEqual([0]);
+    s = finish(s);
+    // Ohne Eichel-Neunblatt gewinnt das Neunblatt von Spieler 1, der zuerst an der Reihe war.
+    expect(s.hand[0].weis).toBe(0);
+    expect(s.hand[1].weis).toBe(600);
+    expect(s.shownWeis.some((w) => w.player === 0)).toBe(false);
+  });
+  it('Bedanken von Hand: erst mit genug Punkten gewonnen, zu früh verloren', () => {
+    const rules = { ...DEFAULT_RULES, target: 1000, manualThanks: true };
+    const s = game.playCard(suitsDealt(0, rules), 0);
+    expect(game.thank(s).winner).toBe(1);
+    const reached = game.thank({ ...s, totals: [1000, 0] });
+    expect(reached.phase).toBe('gameEnd');
+    expect(reached.winner).toBe(0);
+    expect(() => game.thank(suitsDealt(0))).toThrow();
+  });
+  it('Bedanken vergessen: weiter bis zur Abrechnung, die Gegner können vorher gewinnen', () => {
+    const rules = { ...DEFAULT_RULES, target: 300, manualThanks: true };
+    const s = finish(suitsDealt(0, rules));
+    expect(s.tricks).toHaveLength(9);
+    expect(s.winner).toBe(0);
+    // Spieler 1 macht mit Rosen als Trumpf jeden Stich; Team 0 war schon am Ziel, hat sich aber nicht bedankt.
+    const late = finish({ ...suitsDealt(1, rules), totals: [300, 0] });
+    expect(late.winner).toBe(1);
+  });
   it('200 zufällige Spiele: jedes Spiel verteilt genau 157 oder 257 Punkte', () => {
     for (let seed = 0; seed < 200; seed++) {
       const rng = seededRng(seed);

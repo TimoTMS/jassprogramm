@@ -52,6 +52,8 @@ h2, h3, p, ul, figure { margin: 0; }
 .index { font: 700 17px "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
 
 /* Eigene Karten */
+.weisen { grid-area: unten; justify-self: start; align-self: center; display: flex; align-items: center; gap: 8px; margin-left: 14px; max-width: 34%; padding: 5px 12px; border-radius: 6px; background: #0d2522b8; cursor: pointer; }
+input { accent-color: var(--red); width: 17px; height: 17px; flex: none; }
 .status { grid-area: unten; justify-self: end; align-self: center; padding-right: 20px; font-weight: 600; }
 .hand { grid-area: hand; display: flex; justify-content: center; min-height: calc(var(--card-w) * 1.56 + 20px); padding: 14px 8px 6px; }
 .card { width: var(--card-w); padding: 0; border: 0; background: none; border-radius: 8px; margin: 0 1px; transition: transform .12s, filter .12s; cursor: default; align-self: end; }
@@ -83,6 +85,8 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 .score > .dim { grid-column: 1 / -1; }
 .team strong { display: block; font: 400 2.5rem/1.1 "Segoe Print", "Chalkboard SE", "Bradley Hand", "Comic Neue", cursive; font-variant-numeric: tabular-nums; }
 .team small { color: var(--chalk-dim); display: block; min-height: 1.2em; }
+
+.thank { grid-column: 1 / -1; background: var(--stitch); color: var(--ink); border: 0; border-radius: 6px; padding: 8px; font-weight: 700; }
 .bar { height: 5px; background: var(--slate-line); border-radius: 3px; overflow: hidden; margin-top: 4px; } .bar i { display: block; height: 100%; background: var(--chalk); }
 .slate section { border-top: 1px solid var(--slate-line); padding-top: 10px; }
 .slate ul { list-style: none; padding: 0; font-size: .95rem; }
@@ -94,7 +98,7 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 .slate nav button { background: none; border: 1px solid var(--slate-line); border-radius: 6px; padding: 7px; }
 .slate nav button:hover { background: #ffffff14; }
 
-dialog { background: var(--paper); color: var(--ink); border: 0; border-radius: 10px; padding: 22px 26px; width: min(560px, 92vw); color-scheme: light; box-shadow: 0 20px 60px #000a; }
+dialog { max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border: 0; border-radius: 10px; padding: 22px 26px; width: min(560px, 92vw); color-scheme: light; box-shadow: 0 20px 60px #000a; }
 dialog::backdrop { background: #0009; }
 dialog h3 { font-size: 1rem; margin: 12px 0 2px; } dialog p { line-height: 1.5; }
 fieldset { border: 1px solid #cfc3ab; border-radius: 6px; margin: 0 0 12px; display: grid; gap: 6px; } legend { font-weight: 600; padding: 0 4px; }

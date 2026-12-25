@@ -1,7 +1,7 @@
 import { signalsOf, tableFrom, viewFor } from '../ai/table.ts';
 import { rankOf, suitOf } from '../engine/cards.ts';
 import type { Card } from '../engine/cards.ts';
-import { currentMode, legalFor, originalHand, trickHolder } from '../engine/game.ts';
+import { currentMode, legalFor, mayThank, originalHand, trickHolder } from '../engine/game.ts';
 import type { GameState, HandScore } from '../engine/game.ts';
 import { CONTRACTS, OBENABE, RULE_PRESETS, SLALOM_OBEN, UNDENUFE, isSlalom } from '../engine/rules.ts';
 import type { Contract } from '../engine/rules.ts';
@@ -63,6 +63,14 @@ function hand(s: GameState): string {
   return `<div class="hand" role="group" aria-label="Deine Karten">${s.hands[0].map(button).join('')}</div>`;
 }
 
+/** Ansage des eigenen Weises, solange du deine erste Karte noch nicht gespielt hast. */
+function ownWeis(s: GameState, weisen: boolean): string {
+  const own = findWeis(s.hands[0], s.rules);
+  const open = s.hands[0].length === 9 && s.contract !== null && own.length > 0;
+  return open
+    ? `<label class="weisen"><input type="checkbox" name="weisen" ${weisen ? 'checked' : ''}> Weis ansagen (${own.reduce((n, w) => n + w.points, 0)})</label>` : '';
+}
+
 function chooser(s: GameState): string {
   const button = (k: Contract) => `<button data-contract="${k}"><span class="sym">${contractIcon(k)}</span><span>${isSlalom(k) ? `Slalom ${k === SLALOM_OBEN ? 'oben' : 'unten'}` : CONTRACT_NAMES[k]}</span><em>×${s.rules.multipliers[k]}</em></button>`;
   return `<div class="panel chooser" role="group" aria-label="Ansage"><h2>${s.pushed ? 'Vreni hat geschoben. Was sagst du an?' : 'Was sagst du an?'}</h2>
@@ -75,7 +83,10 @@ function summary(s: GameState): string {
   const rows: [string, keyof HandScore][] = [['Stiche', 'stich'], ['Weis', 'weis'], ['Stöck', 'stoeck'], ['Matsch', 'match']];
   const end = s.phase === 'gameEnd';
   const title = end ? (s.winner === 0 ? 'Gewonnen!' : 'Verloren.') : 'Abrechnung';
-  return `<div class="panel summary"><h2>${title}</h2><p>${CONTRACT_NAMES[s.contract!]} zählt ×${s.rules.multipliers[s.contract!]}. ${NAMES[s.declarer!]} ${s.declarer === 0 ? 'hast' : 'hat'} angesagt.</p>
+  const tooEarly = end && s.winner === 1 && s.totals[1] < s.rules.target;
+  const why = tooEarly ? `<p>Zu früh bedankt: Euch fehlen noch ${s.rules.target - s.totals[0]} Punkte.</p>`
+    : end && s.winner === 1 && s.totals[0] >= s.rules.target ? '<p>Ihr wart schon am Ziel, aber die Gegner haben sich zuerst bedankt.</p>' : '';
+  return `<div class="panel summary"><h2>${title}</h2>${why}<p>${CONTRACT_NAMES[s.contract!]} zählt ×${s.rules.multipliers[s.contract!]}. ${NAMES[s.declarer!]} ${s.declarer === 0 ? 'hast' : 'hat'} angesagt.</p>
     <table><thead><tr><th></th><th>Ihr</th><th>Gegner</th></tr></thead><tbody>${rows.map(([n, k]) => `<tr><th>${n}</th><td>${s.hand[0][k]}</td><td>${s.hand[1][k]}</td></tr>`).join('')}
     <tr class="sum"><th>Spiel</th><td>${sum(s.hand[0])}</td><td>${sum(s.hand[1])}</td></tr><tr class="sum"><th>Total</th><td>${s.totals[0]}</td><td>${s.totals[1]}</td></tr></tbody></table>
     <button class="wide primary" data-action="${end ? 'new' : 'next'}">${end ? 'Neue Partie' : 'Nächstes Spiel'}</button></div>`;
@@ -89,8 +100,11 @@ function status(s: GameState): string {
 }
 
 function slate(s: GameState): string {
-  const done = (i: number) => Math.min(100, (s.totals[i] / s.rules.target) * 100);
-  const team = (i: 0 | 1, name: string) => `<div class="team"><span>${name}</span><strong data-total="${i}">${s.totals[i]}</strong><small>${s.contract === null ? '' : `+${sum(s.hand[i])}`}</small><div class="bar"><i style="width:${done(i)}%"></i></div></div>`;
+  // Wer sich selbst bedanken will, zählt im Kopf mit: Während des Spiels steht nur der alte Stand da.
+  const hidden = mayThank(s);
+  const shown = (i: 0 | 1) => (hidden ? s.totals[i] - sum(s.hand[i]) : s.totals[i]);
+  const done = (i: 0 | 1) => Math.min(100, (shown(i) / s.rules.target) * 100);
+  const team = (i: 0 | 1, name: string) => `<div class="team"><span>${name}</span><strong data-total="${i}">${shown(i)}</strong><small>${s.contract === null || hidden ? '' : `+${sum(s.hand[i])}`}</small><div class="bar"><i style="width:${done(i)}%"></i></div></div>`;
   const direction = s.contract !== null && isSlalom(s.contract) && s.phase !== 'handEnd'
     ? `<p class="now">Dieser Stich: <b>${currentMode(s) === UNDENUFE ? 'unten' : 'oben'}</b></p>` : '';
   const contract = s.contract === null ? '<p class="dim">Noch keine Ansage</p>'
@@ -98,20 +112,20 @@ function slate(s: GameState): string {
   const own = findWeis(originalHand(s, 0), s.rules);
   const weis = s.shownWeis.length
     ? s.shownWeis.map((w) => `<li>${NAMES[w.player]}: ${weisLabel(w.weis)} (${w.weis.points})</li>`).join('')
-    : s.tricks.length === 0 && own.length ? own.map((w) => `<li>Du hast ${weisLabel(w)} (${w.points})</li>`).join('') : '<li class="dim">keiner</li>';
+    : (s.tricks.length === 0 || s.silent.includes(0)) && own.length ? own.map((w) => `<li>Du${s.silent.includes(0) ? ', verschwiegen' : ''}: ${weisLabel(w)} (${w.points})</li>`).join('') : '<li class="dim">keiner</li>';
   const last = s.tricks.at(-1);
-  return `<aside class="slate" aria-label="Jasstafel"><div class="score">${team(0, 'Ihr')}${team(1, 'Gegner')}<p class="dim">Ziel ${s.rules.target}</p></div>
+  return `<aside class="slate" aria-label="Jasstafel"><div class="score">${team(0, 'Ihr')}${team(1, 'Gegner')}<p class="dim">Ziel ${s.rules.target}</p>${hidden ? '<button class="thank" data-action="thank">Bedanken</button>' : ''}</div>
     <section><h3>Ansage</h3>${contract}</section>
     <section><h3>Weis</h3><ul>${weis}${s.stoeckBy === null ? '' : `<li>${NAMES[s.stoeckBy]}: Stöck (20)</li>`}</ul></section>
     <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardSvg(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
     <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="new">Neue Partie</button></nav></aside>`;
 }
 
-export function render(s: GameState, settings: Settings, fresh: boolean): string {
+export function render(s: GameState, settings: Settings, fresh: boolean, weisen: boolean): string {
   const over = s.phase === 'handEnd' || s.phase === 'gameEnd';
   const centre = s.phase === 'contract' && s.turn === 0 ? chooser(s) : over ? summary(s) : trick(s, fresh);
   return `<main class="table" data-phase="${s.phase}" data-turn="${s.turn}">${[2, 3, 1, 0].map((p) => seat(s, p, settings)).join('')}
-    <div class="centre">${centre}</div><p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s)}`;
+    <div class="centre">${centre}</div>${ownWeis(s, weisen)}<p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s)}`;
 }
 
 export function settingsDialog(settings: Settings): string {
@@ -122,6 +136,9 @@ export function settingsDialog(settings: Settings): string {
       ${radio('preset', 'standard', `Undenufe und Slalom vierfach, bis ${RULE_PRESETS.standard.target}`, settings.preset === 'standard')}
       ${radio('preset', 'swisslos', `Obenabe, Undenufe und Slalom dreifach, bis ${RULE_PRESETS.swisslos.target}`, settings.preset === 'swisslos')}
       ${radio('preset', 'einfach', `Alles einfach, bis ${RULE_PRESETS.einfach.target}`, settings.preset === 'einfach')}</fieldset>
+    <fieldset><legend>Bedanken (gilt ab der nächsten Partie)</legend>
+      ${radio('thanks', 'auto', 'Automatisch, sobald das Ziel erreicht ist', !settings.manualThanks)}
+      ${radio('thanks', 'hand', 'Von Hand: selbst mitzählen, zu früh bedankt heisst verloren', settings.manualThanks)}</fieldset>
     <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
     <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
     <button class="wide primary" value="ok">Übernehmen</button></form>`;
@@ -134,4 +151,5 @@ export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <h3>Anziehen</h3><p>Du hast in einer Farbe den König und kleine Karten, aber das Ass fehlt? Spiel die tiefste davon aus. So fällt das Ass, und Vreni weiss, dass du dort stark bist, und bringt die Farbe zurück. Mit König und Ober spielst du den König. Bei Undenufe ist alles gespiegelt.</p>
   <p>Vreni macht es genauso. Achte auf den Hinweis «angezogen» neben dem Namen.</p>
   <h3>Verwerfen</h3><p>Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.</p>
+  <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>
   <button class="wide primary" value="ok">Weiterspielen</button></form>`;

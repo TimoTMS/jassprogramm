@@ -2,8 +2,8 @@ import type { GameState } from '../engine/game.ts';
 import { RULE_PRESETS } from '../engine/rules.ts';
 import type { PresetName } from '../engine/rules.ts';
 
-export interface Settings { preset: PresetName; speed: 'langsam' | 'normal' | 'schnell'; hints: boolean }
-export const DEFAULTS: Settings = { preset: 'standard', speed: 'normal', hints: true };
+export interface Settings { preset: PresetName; speed: 'langsam' | 'normal' | 'schnell'; hints: boolean; manualThanks: boolean }
+export const DEFAULTS: Settings = { preset: 'standard', speed: 'normal', hints: true, manualThanks: false };
 export const PACE = { langsam: 1.7, normal: 1, schnell: 0.35 };
 
 const SETTINGS_KEY = 'jass.einstellungen.v1', GAME_KEY = 'jass.partie.v1';
@@ -22,6 +22,7 @@ export function loadSettings(): Settings {
     preset: raw.preset && Object.hasOwn(RULE_PRESETS, raw.preset) ? raw.preset : DEFAULTS.preset,
     speed: raw.speed && Object.hasOwn(PACE, raw.speed) ? raw.speed : DEFAULTS.speed,
     hints: typeof raw.hints === 'boolean' ? raw.hints : DEFAULTS.hints,
+    manualThanks: typeof raw.manualThanks === 'boolean' ? raw.manualThanks : DEFAULTS.manualThanks,
   };
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS_KEY, s);
@@ -36,6 +37,8 @@ export function loadGame(): GameState | null {
     const complete = cards.length === 36 && new Set(cards).size === 36 && cards.every((c) => Number.isInteger(c) && c >= 0 && c < 36);
     const numbers = [...s.totals, s.rules.target, ...s.rules.multipliers, s.turn, s.forehand,
       ...s.hand.flatMap((h) => [h.stich, h.weis, h.stoeck, h.match])];
-    return complete && s.rules.multipliers.length === 8 && numbers.every(Number.isFinite) ? s : null;
+    // Partien aus der ersten Version kennen das Verschweigen noch nicht.
+    s.silent ??= [];
+    return complete && Array.isArray(s.silent) && s.rules.multipliers.length === 8 && numbers.every(Number.isFinite) ? s : null;
   } catch { return null; }
 }

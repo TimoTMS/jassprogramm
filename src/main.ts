@@ -17,15 +17,19 @@ const dialog = document.querySelector<HTMLDialogElement>('#dialog')!;
 document.body.insertAdjacentHTML('afterbegin', SYMBOLS);
 
 let settings: Settings = loadSettings();
-let state: GameState = loadGame() ?? game.newGame(rng, RULE_PRESETS[settings.preset]);
+const deal = () => game.newGame(rng, { ...RULE_PRESETS[settings.preset], manualThanks: settings.manualThanks });
+let state: GameState = loadGame() ?? deal();
+/** Willst du deinen Weis mit der ersten Karte ansagen? */
+let weisen = true;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function show(next: GameState): void {
   const fresh = next.trick.length > 0 && next.trick.length !== state.trick.length;
   const focused = document.activeElement?.closest('.hand') != null;
+  if (next.phase === 'contract') weisen = true;
   state = next;
   saveGame(state);
-  app.innerHTML = render(state, settings, fresh);
+  app.innerHTML = render(state, settings, fresh, weisen);
   // Wer mit der Tastatur spielt, landet wieder bei den eigenen Karten.
   if (focused) (app.querySelector<HTMLElement>('.card.legal') ?? app.querySelector<HTMLElement>('.card'))?.focus();
   schedule();
@@ -57,6 +61,7 @@ function open(html: string): void {
 
 const actions: Record<string, () => void> = {
   push: () => show(game.push(state)),
+  thank: () => show(game.thank(state)),
   next: () => show(game.nextHand(state, rng)),
   help: () => open(helpDialog),
   settings: () => open(settingsDialog(settings)),
@@ -68,7 +73,7 @@ const actions: Record<string, () => void> = {
     } else restart();
   },
 };
-const restart = () => show(game.newGame(rng, RULE_PRESETS[settings.preset]));
+const restart = () => show(deal());
 
 app.addEventListener('click', (e) => {
   const button = (e.target as Element).closest<HTMLButtonElement>('button');
@@ -79,9 +84,13 @@ app.addEventListener('click', (e) => {
   }
   const { card, contract, action } = button.dataset;
   if (card !== undefined) {
-    if (state.turn === 0 && game.legalFor(state).includes(Number(card))) show(game.playCard(state, Number(card)));
+    if (state.turn === 0 && game.legalFor(state).includes(Number(card))) show(game.playCard(state, Number(card), weisen));
   } else if (contract !== undefined) show(game.chooseContract(state, Number(contract) as Contract));
   else if (action) actions[action]();
+});
+
+app.addEventListener('change', (e) => {
+  if ((e.target as HTMLInputElement).name === 'weisen') weisen = (e.target as HTMLInputElement).checked;
 });
 
 // Selbst schliessen statt absenden: So geht es auch dort, wo Formulare gesperrt sind.
@@ -100,6 +109,7 @@ dialog.addEventListener('close', () => {
       preset: data.get('preset') as Settings['preset'],
       speed: data.get('speed') as Settings['speed'],
       hints: data.has('hints'),
+      manualThanks: data.get('thanks') === 'hand',
     };
     saveSettings(settings);
   }

@@ -29,6 +29,8 @@ export interface GameState {
   tricks: Trick[];
   /** Weise der Siegerpartei, sichtbar für alle ab Ende des ersten Stichs. */
   shownWeis: { player: Player; weis: Weis }[];
+  /** Wer einen Weis hatte und ihn verschwiegen hat. */
+  silent: Player[];
   stoeckBy: Player | null;
   /** Punkte dieses Spiels inklusive Faktor. */
   hand: [HandScore, HandScore];
@@ -43,7 +45,7 @@ function dealHand(rng: Rng, rules: RuleConfig, totals: [number, number], forehan
   const starter = forehand ?? (hands.findIndex((h) => h.includes(card(ROSEN, SIEBEN))) as Player);
   return {
     rules, phase: 'contract', hands, forehand: starter, pushed: false, contract: null, declarer: null,
-    turn: starter, trick: [], tricks: [], shownWeis: [], stoeckBy: null,
+    turn: starter, trick: [], tricks: [], shownWeis: [], silent: [], stoeckBy: null,
     hand: [emptyScore(), emptyScore()], totals, winner: null,
   };
 }
@@ -72,20 +74,36 @@ export function chooseContract(state: GameState, contract: Contract): GameState 
   return { ...state, contract, declarer: state.turn, phase: 'play', turn: state.forehand };
 }
 
-/** Schreibt Punkte gut; wer das Ziel zuerst erreicht, gewinnt sofort. */
+function endGame(s: GameState, winner: Team): void {
+  s.winner = winner;
+  s.phase = 'gameEnd';
+}
+
+/**
+ * Schreibt Punkte gut; wer das Ziel zuerst erreicht, gewinnt sofort. Mit manualThanks gilt das nur
+ * für die Computergegner: Sie bedanken sich immer gleich, Team 0 muss selbst daran denken.
+ */
 function credit(s: GameState, team: Team, kind: keyof HandScore, base: number): void {
   if (s.winner !== null || base === 0) return;
   const points = base * s.rules.multipliers[s.contract!];
   s.hand[team][kind] += points;
   s.totals[team] += points;
-  if (s.totals[team] >= s.rules.target) {
-    s.winner = team;
-    s.phase = 'gameEnd';
-  }
+  if (s.totals[team] >= s.rules.target && !(s.rules.manualThanks && team === 0)) endGame(s, team);
 }
 
 /** Richtung des laufenden Stichs. */
 export const currentMode = (s: GameState): Mode => modeAt(s.contract!, s.tricks.length);
+
+/** Bedanken geht jederzeit während des Spiels. Wer sich zu früh bedankt, verliert die Partie. */
+export const mayThank = (s: GameState): boolean =>
+  s.rules.manualThanks && (s.phase === 'play' || s.phase === 'trickEnd');
+
+export function thank(state: GameState): GameState {
+  if (!mayThank(state)) throw new Error('Bedanken ist jetzt nicht möglich');
+  const s = structuredClone(state);
+  endGame(s, s.totals[0] >= s.rules.target ? 0 : 1);
+  return s;
+}
 
 export const legalFor = (s: GameState): Card[] =>
   s.phase === 'play' ? legalCards(s.hands[s.turn], s.trick.map((p) => p.card), currentMode(s)) : [];
@@ -96,13 +114,15 @@ export const originalHand = (s: GameState, player: number): Card[] => [
   ...[...s.tricks.flatMap((t) => t.plays), ...s.trick].filter((p) => p.player === player).map((p) => p.card),
 ];
 
-export function playCard(state: GameState, c: Card): GameState {
+/** Mit der ersten Karte wird gewiesen; weisen = false verschweigt den Weis. */
+export function playCard(state: GameState, c: Card, weisen = true): GameState {
   expectPhase(state, 'play');
   if (!legalFor(state).includes(c)) throw new Error('Diese Karte darf nicht gespielt werden');
   const s = structuredClone(state);
   const player = s.turn;
   const k = currentMode(s);
 
+  if (!weisen && s.tricks.length === 0 && findWeis(s.hands[player], s.rules).length > 0) s.silent.push(player);
   s.hands[player] = s.hands[player].filter((x) => x !== c);
   s.trick.push({ player, card: c });
   s.phase = s.trick.length === 4 ? 'trickEnd' : 'play';
@@ -120,7 +140,8 @@ export function playCard(state: GameState, c: Card): GameState {
 }
 
 function scoreWeis(s: GameState): void {
-  const all = [0, 1, 2, 3].map((p) => findWeis(originalHand(s, p), s.rules));
+  const all = [0, 1, 2, 3].map((p) =>
+    s.silent.includes(p as Player) ? [] : findWeis(originalHand(s, p), s.rules));
   const team = weisWinner(all, s.forehand, valueMode(s.contract!));
   if (team === null) return;
   for (const p of [team, team + 2] as Player[]) {
@@ -148,5 +169,7 @@ export function collectTrick(state: GameState): GameState {
   if (last && s.tricks.every((t) => teamOf(t.winner) === teamOf(winner))) {
     credit(s, teamOf(winner), 'match', s.rules.matchBonus);
   }
+  // Nach dem letzten Stich wird offen abgerechnet, da zählt auch ein vergessenes Bedanken.
+  if (last && s.winner === null && s.totals[0] >= s.rules.target) endGame(s, 0);
   return s;
 }

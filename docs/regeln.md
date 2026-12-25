@@ -34,13 +34,14 @@ Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Ban
 - Folgen ab drei Karten: 20, 50, 100, 150, 200, 250, 300. Vier Gleiche 100, vier Neuner 150, vier Under 200. Vier Sechser, Siebner und Achter zählen auch. (Annahme)
 - Das Team mit dem höchsten Weis schreibt alle seine Weise. Gleichstand: mehr Karten, höhere Karte (bei Undenufe tiefere), Trumpf, wer zuerst an der Reihe war.
 - Eine Karte zählt nur in einem Weis. (Annahme)
-- Das Spiel weist automatisch. Stöck (Trumpf König und Ober) geben 20 mit der zweiten Karte.
+- Gewiesen wird mit der ersten eigenen Karte. Man darf einen Weis verschweigen; die Computerspieler weisen immer. Stöck (Trumpf König und Ober) geben 20 mit der zweiten Karte.
 
 ## Zählen
 
 - Von Timo entschieden: Eichel und Rosen ×1, Schellen und Schilten ×2, Obenabe ×3, Undenufe ×4, Slalom ×4, Ziel 3000.
 - Der Faktor gilt auch für Weise, Stöck und Matsch.
 - Gezählt wird in der Reihenfolge Stöck, Wys, Stich. Wer das Ziel erreicht, gewinnt sofort. (Annahme)
+- Einstellung «Bedanken von Hand»: Die Punkte des laufenden Spiels sind verdeckt, du bedankst dich selbst. Zu früh bedankt heisst verloren, und bis dahin können die Gegner zuvorkommen. Sie bedanken sich sofort. Nach dem letzten Stich wird offen abgerechnet.
 
 ## Anziehen
 
