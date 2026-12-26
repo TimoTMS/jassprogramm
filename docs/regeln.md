@@ -24,7 +24,7 @@ Massgebend für Spiel und Tests. «Annahme» heisst: Die Quellen gehen auseinand
 | Sieben | 0 | 0 | 0 | 0 |
 | Sechs | 0 | 0 | 0 | 11 |
 
-Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Banner, Acht, Sieben, Sechs. Der letzte Stich gibt 5 Punkte, zusammen 157. Matsch gibt 100 dazu.
+Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Banner, Acht, Sieben, Sechs. Der letzte Stich gibt 5 Punkte, zusammen 157. Match gibt 100 dazu.
 
 - Farbe angeben oder mit Trumpf stechen. Ohne die Farbe ist jede Karte erlaubt.
 - Untertrumpfen nur, wenn man ausschliesslich Trümpfe hat.
@@ -41,7 +41,7 @@ Trumpf von stark nach schwach: Under (Puur), Neun (Nell), Ass, König, Ober, Ban
 ## Zählen
 
 - Von Timo entschieden: Eichel und Rosen ×1, Schellen und Schilten ×2, Obenabe ×3, Uneufe ×4, Slalom ×4, Ziel 3000.
-- Der Faktor gilt auch für Weise, Stöck und Matsch.
+- Der Faktor gilt auch für Weise, Stöck und Match.
 - Gezählt wird in der Reihenfolge Stöck, Wys, Stich. Wer das Ziel erreicht, gewinnt sofort. (Annahme)
 - Einstellung «Bedanken von Hand»: Die Punkte des laufenden Spiels sind verdeckt, du bedankst dich selbst. Zu früh bedankt heisst verloren, und bis dahin können die Gegner zuvorkommen. Sie bedanken sich sofort. Nach dem letzten Stich wird offen abgerechnet.
 

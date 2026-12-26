@@ -87,7 +87,7 @@ function chooser(s: GameState): string {
 const sum = (h: HandScore) => h.stich + h.weis + h.stoeck + h.match;
 
 function summary(s: GameState): string {
-  const rows: [string, keyof HandScore][] = [['Stiche', 'stich'], ['Weis', 'weis'], ['Stöck', 'stoeck'], ['Matsch', 'match']];
+  const rows: [string, keyof HandScore][] = [['Stiche', 'stich'], ['Weis', 'weis'], ['Stöck', 'stoeck'], ['Match', 'match']];
   const end = s.phase === 'gameEnd';
   const title = end ? (s.winner === 0 ? 'Gewonnen!' : 'Verloren.') : 'Abrechnung';
   const tooEarly = end && s.winner === 1 && s.totals[1] < s.rules.target;
@@ -163,8 +163,8 @@ export function settingsDialog(settings: Settings): string {
       ${radio('thanks', 'hand', 'Von Hand: selbst mitzählen, zu früh bedankt heisst verloren', settings.manualThanks)}</fieldset>
     <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
     <fieldset><legend>Ton</legend>
-      <label><input type="checkbox" name="sound" ${settings.sound ? 'checked' : ''}> Geräusche beim Mischen und Ablegen</label>
-      <label><input type="checkbox" name="voice" ${settings.voice ? 'checked' : ''}> Ansagen sprechen: Schieben, Trumpf, Weis und Stöck</label></fieldset>
+      <label><input type="checkbox" name="sound" ${settings.sound ? 'checked' : ''}> Geräusche beim Mischen, Ablegen und bei einem Match</label>
+      <label><input type="checkbox" name="voice" ${settings.voice ? 'checked' : ''}> Ansagen sprechen: Schieben, Trumpf, Weis, Stöck und Match</label></fieldset>
     <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Zeichen wie Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
     <button class="wide primary" value="ok">Übernehmen</button></form>`;
 }

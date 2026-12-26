@@ -7,6 +7,7 @@ import type { Weis } from '../engine/weis.ts';
 /** Was beim Wechsel von einem Zustand zum nächsten zu hören ist. */
 export type Cue =
   | { kind: 'mischen' }
+  | { kind: 'match' }
   | { kind: 'karte'; player: number }
   /** Namen der Aufnahmen in `stimmen/<Platz>/`, der Reihe nach. */
   | { kind: 'sagen'; player: number; clips: string[] };
@@ -35,6 +36,13 @@ export function cuesFor(prev: GameState, next: GameState): Cue[] {
   if (next.stoeckBy !== null && prev.stoeckBy === null) cues.push({ kind: 'sagen', player: next.stoeckBy, clips: ['stoeck'] });
   for (const { player, weis } of next.shownWeis.slice(prev.shownWeis.length)) {
     cues.push({ kind: 'sagen', player, clips: weisClips(weis) });
+  }
+  const team = next.hand.findIndex((h, t) => h.match > 0 && prev.hand[t].match === 0);
+  if (team >= 0) {
+    // Wer den letzten Stich gemacht hat, jubelt; der Partner antwortet.
+    const caller = next.tricks.at(-1)!.winner;
+    cues.push({ kind: 'match' }, { kind: 'sagen', player: caller, clips: ['match'] },
+      { kind: 'sagen', player: (caller + 2) % 4, clips: ['stark'] });
   }
   return cues;
 }

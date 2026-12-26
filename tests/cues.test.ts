@@ -34,8 +34,19 @@ describe('Töne und Ansagen', () => {
     expect(heard).toEqual(['karte', 'karte', 'karte', 'karte', '0: blatt-9 folge-0-8',
       '2: blatt-9 folge-2-8', 'karte', '0: stoeck', 'karte', 'karte', 'karte']);
   });
+  it('beim Match jubelt der letzte Stichmacher, der Partner antwortet', () => {
+    let s = game.chooseContract(start, 0);
+    let last: ReturnType<typeof cuesFor> = [];
+    while (s.phase !== 'handEnd') {
+      const next = s.phase === 'trickEnd' ? game.collectTrick(s) : game.playCard(s, game.legalFor(s)[0]);
+      last = cuesFor(s, next);
+      if (next.phase !== 'handEnd') expect(last).not.toContainEqual({ kind: 'match' });
+      s = next;
+    }
+    expect(last).toEqual([{ kind: 'match' }, { kind: 'sagen', player: 0, clips: ['match'] }, { kind: 'sagen', player: 2, clips: ['stark'] }]);
+  });
   it('jede mögliche Ansage ist in allen vier Stimmen aufgenommen', () => {
-    const names = new Set(['schiebe', 'stoeck', ...([0, 1, 2, 3, OBENABE, UNDENUFE, SLALOM_OBEN, SLALOM_UNTEN] as const).map(contractClip)]);
+    const names = new Set(['schiebe', 'stoeck', 'match', 'stark', ...([0, 1, 2, 3, OBENABE, UNDENUFE, SLALOM_OBEN, SLALOM_UNTEN] as const).map(contractClip)]);
     for (let suit = 0; suit < 4; suit++) {
       for (let from = 0; from < 7; from++) for (let to = from + 2; to < 9; to++) {
         const cards = all.slice(suit * 9 + from, suit * 9 + to + 1);
@@ -45,7 +56,7 @@ describe('Töne und Ansagen', () => {
     for (let rank = 0; rank < 9; rank++) {
       for (const name of weisClips({ kind: 'vierling', cards: [0, 1, 2, 3].map((s) => s * 9 + rank), points: 0 })) names.add(name);
     }
-    expect(names.size).toBe(54);
+    expect(names.size).toBe(56);
     for (const name of names) for (const p of [0, 1, 2, 3]) {
       expect(existsSync(new URL(`../src/ui/stimmen/${p}/${name}.mp3`, import.meta.url)), `${p}/${name}`).toBe(true);
     }

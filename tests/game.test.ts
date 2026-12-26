@@ -44,7 +44,7 @@ describe('Ablauf', () => {
 });
 
 describe('Zählen', () => {
-  it('Matsch mit Trumpf: 257 plus Weis und Stöck, mal Faktor', () => {
+  it('Match mit Trumpf: 257 plus Weis und Stöck, mal Faktor', () => {
     const s = finish(suitsDealt(0));
     expect(s.hand[0]).toEqual({ stich: 157, weis: 600, stoeck: 20, match: 100 });
     const doubled = finish(suitsDealt(2));

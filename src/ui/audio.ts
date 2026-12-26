@@ -59,6 +59,24 @@ export function playShuffleSound(ctx: BaseAudioContext, rng: Rng = Math.random):
   }
 }
 
+const FANFARE_SECONDS = 0.45;
+
+/** Kurze, aufsteigende Tonfolge für einen Match. */
+export function playFanfare(ctx: BaseAudioContext): void {
+  const start = ctx.currentTime + 0.02;
+  [523, 659, 784, 1047].forEach((frequency, i) => {
+    const at = start + i * 0.12;
+    const tone = new OscillatorNode(ctx, { type: 'triangle', frequency });
+    const level = new GainNode(ctx, { gain: 0 });
+    level.gain.setValueAtTime(0, at);
+    level.gain.linearRampToValueAtTime(0.16, at + 0.015);
+    level.gain.exponentialRampToValueAtTime(0.001, at + (i === 3 ? 0.7 : 0.25));
+    tone.connect(level).connect(ctx.destination);
+    tone.start(at);
+    tone.stop(at + 0.75);
+  });
+}
+
 let context: AudioContext | null = null;
 
 /** Browser erlauben Ton erst nach einem Klick oder Tastendruck. */
@@ -126,6 +144,11 @@ export function play(cues: readonly Cue[], settings: Settings): void {
       if (settings.sound) {
         playShuffleSound(context);
         busyUntil = context.currentTime + SHUFFLE_SECONDS;
+      }
+    } else if (cue.kind === 'match') {
+      if (settings.sound) {
+        playFanfare(context);
+        busyUntil = Math.max(busyUntil, context.currentTime + FANFARE_SECONDS);
       }
     } else if (settings.sound) playCardSound(context, cue.player);
   }

@@ -20,7 +20,7 @@ PLURALS = ['Sechser', 'Siebner', 'Achter', 'Neuner', 'Banner', 'Under', 'Ober', 
 SIZES = {3: 'Drei', 4: 'Vier', 5: 'Fünf', 6: 'Sechs', 7: 'Sieben', 8: 'Acht', 9: 'Neun'}
 
 TEXTS = {
-    'schiebe': 'Ich schiebe.', 'obenabe': 'Obenabe!', 'stoeck': 'Stöck!',
+    'schiebe': 'Ich schiebe.', 'obenabe': 'Obenabe!', 'stoeck': 'Stöck!', 'match': 'Juhuuu! Ein Match!', 'stark': 'Stark!',
     'uneufe': 'Unne uffe!',  # so geschrieben, damit die Stimme nicht «neu» liest
     'slalom-oben': 'Slalom, oben beginnen.', 'slalom-unten': 'Slalom, unten beginnen.',
     **{f'trumpf-{i}': f'Trumpf {s}!' for i, s in enumerate(SUITS)},
