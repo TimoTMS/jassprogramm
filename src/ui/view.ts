@@ -19,10 +19,11 @@ const RANK_PLURALS = ['Sechser', 'Siebner', 'Achter', 'Neuner', 'Banner', 'Under
 
 const arrow = (up: boolean) =>
   `<svg class="icon" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><path d="${up ? 'M20 5 L33 21 H25 V35 H15 V21 H7Z' : 'M20 35 L33 19 H25 V5 H15 V19 H7Z'}" fill="currentColor"/></svg>`;
+/** Obenabe zeigt von oben nach unten, Uneufe von unten nach oben. */
 function contractIcon(k: Contract): string {
   if (k < 4) return suitIcon(k);
-  if (isSlalom(k)) return k === SLALOM_OBEN ? arrow(true) + arrow(false) : arrow(false) + arrow(true);
-  return arrow(k === OBENABE);
+  if (isSlalom(k)) return k === SLALOM_OBEN ? arrow(false) + arrow(true) : arrow(true) + arrow(false);
+  return arrow(k !== OBENABE);
 }
 const contractLabel = (k: Contract): string =>
   isSlalom(k) ? `Slalom, ${k === SLALOM_OBEN ? 'oben' : 'unten'} beginnen` : CONTRACT_NAMES[k];
@@ -31,6 +32,14 @@ function weisLabel(w: Weis): string {
   if (w.kind === 'vierling') return `vier ${RANK_PLURALS[rankOf(w.cards[0])]}`;
   const size = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun'][w.cards.length];
   return `${size}blatt ${SUIT_NAMES[suitOf(w.cards[0])]} bis ${RANK_NAMES[rankOf(w.cards.at(-1)!)]}`;
+}
+
+/** Gewonnene Stiche, verdeckt und leicht unordentlich gestapelt. */
+function pile(s: GameState, p: number): string {
+  const tricks = s.tricks.flatMap((t, i) => (t.winner === p ? [i] : []));
+  const card = (i: number) => `<i style="rotate:${(i * 37) % 17 - 8}deg;translate:${(i * 5) % 7 - 3}px ${(i * 3) % 5 - 2}px"></i>`;
+  const label = `${NAMES[p]}: ${tricks.length} ${tricks.length === 1 ? 'Stich' : 'Stiche'}`;
+  return `<div class="pile ${SEATS[p]}" data-pile="${p}" ${tricks.length ? `role="img" aria-label="${label}" title="${label}"` : ''}>${tricks.map(card).join('')}</div>`;
 }
 
 function seat(s: GameState, p: number, settings: Settings): string {
@@ -49,7 +58,7 @@ function seat(s: GameState, p: number, settings: Settings): string {
     if (weak[p].length) chips.push(`<span class="chip">verworfen ${weak[p].map((x) => suitIcon(x, 18)).join('')}</span>`);
   }
   const backs = p === 0 ? '' : `<div class="backs" aria-label="${s.hands[p].length} Karten">${'<i></i>'.repeat(s.hands[p].length)}</div>`;
-  return `<div class="seat ${SEATS[p]} ${active ? 'active' : ''}">${backs}<div class="plate"><b>${NAMES[p]}</b>${ROLES[p] ? `<span class="role">${ROLES[p]}</span>` : ''}${chips.join('')}</div></div>`;
+  return `<div class="seat ${SEATS[p]} ${active ? 'active' : ''}">${backs}<div class="plate"><b>${NAMES[p]}</b>${ROLES[p] ? `<span class="role">${ROLES[p]}</span>` : ''}${chips.join('')}</div>${pile(s, p)}</div>`;
 }
 
 const stoeckPoints = (s: GameState): number => 20 * s.rules.multipliers[s.contract!];

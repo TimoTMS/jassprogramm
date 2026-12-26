@@ -185,6 +185,19 @@ test('Töne und Ansagen: gespielt, gesprochen und stumm schaltbar', async ({ pag
   await expect(page.getByRole('button', { name: 'Ton ein' })).toBeVisible();
 });
 
+test('der Stich fliegt auf den Stapel des Gewinners', async ({ page }) => {
+  await fast(page, { speed: 'normal' });
+  await withGame(page, fixedGame());
+  await page.goto('/');
+  await page.locator('.card.legal').last().click();
+  await expect(page.locator('.played.wins')).toHaveCount(1);
+  await page.locator('.table').click({ position: { x: 5, y: 5 } });
+  await expect(page.locator('.flying')).toHaveCount(4);
+  await expect(page.locator('.flying')).toHaveCount(0);
+  await expect(page.locator('.pile i')).toHaveCount(1);
+  await expect(page.getByRole('img', { name: 'Du: 1 Stich' })).toBeVisible();
+});
+
 test('mit der Tastatur spielbar', async ({ page }) => {
   await fast(page);
   await page.goto('/');

@@ -10,6 +10,7 @@ import { CARD_STYLES, SYMBOLS } from './ui/cardArt.ts';
 import { cuesFor } from './ui/cues.ts';
 import { PACE, loadGame, loadSettings, saveGame, saveSettings } from './ui/settings.ts';
 import type { Settings } from './ui/settings.ts';
+import { lift } from './ui/sweep.ts';
 import { helpDialog, newGameDialog, render, settingsDialog } from './ui/view.ts';
 import './ui/style.css';
 
@@ -31,9 +32,11 @@ function show(next: GameState): void {
   const focused = document.activeElement?.closest('.hand') != null;
   if (next.phase === 'contract') weisen = true;
   play(cuesFor(state, next), settings);
+  const sweep = next.tricks.length > state.tricks.length ? lift(app, next.tricks.at(-1)!.winner, 700 * PACE[settings.speed]) : null;
   state = next;
   saveGame(state);
   app.innerHTML = render(state, settings, fresh, weisen);
+  sweep?.();
   // Wer mit der Tastatur spielt, landet wieder bei den eigenen Karten.
   if (focused) (app.querySelector<HTMLElement>('.card.legal') ?? app.querySelector<HTMLElement>('.card'))?.focus();
   schedule();
