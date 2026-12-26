@@ -40,18 +40,20 @@ export function playCardSound(ctx: BaseAudioContext, player: number, rng: Rng = 
   thump(ctx, out, at + 0.035, 0.35);
 }
 
-/** Zweimal ineinander blättern, dann das Päckchen aufklopfen. Dauert rund 1,4 Sekunden. */
+const SHUFFLE_SECONDS = 2.6;
+
+/** Zweimal ineinander blättern, dann das Päckchen aufklopfen. Dauert rund 2,6 Sekunden. */
 export function playShuffleSound(ctx: BaseAudioContext, rng: Rng = Math.random): void {
   const out = ctx.destination;
   const start = ctx.currentTime + 0.02;
-  for (const offset of [0, 0.62]) {
+  for (const offset of [0, 1.15]) {
     for (let i = 0; i < 18; i++) {
       // Die Karten fallen erst langsam, dann immer schneller.
-      const at = start + offset + 0.48 * (i / 18) ** 0.8 + rng() * 0.008;
+      const at = start + offset + 0.95 * (i / 18) ** 0.8 + rng() * 0.015;
       rustle(ctx, out, at, 0.03, 2400 + rng() * 1600, 0.3 + rng() * 0.2, rng);
     }
   }
-  for (const at of [1.22, 1.34]) {
+  for (const at of [2.26, 2.48]) {
     rustle(ctx, out, start + at, 0.05, 1300, 0.6, rng);
     thump(ctx, out, start + at, 0.25);
   }
@@ -121,7 +123,10 @@ export function play(cues: readonly Cue[], settings: Settings): void {
       if (settings.voice) speak(context, cue.player, cue.clips);
     } else if (cue.kind === 'mischen') {
       silence();
-      if (settings.sound) playShuffleSound(context);
+      if (settings.sound) {
+        playShuffleSound(context);
+        busyUntil = context.currentTime + SHUFFLE_SECONDS;
+      }
     } else if (settings.sound) playCardSound(context, cue.player);
   }
 }
