@@ -164,12 +164,12 @@ test('jede der 36 Karten hat ein eigenes, ladbares Bild', async ({ page }) => {
 test('Töne und Ansagen: gespielt, gesprochen und stumm schaltbar', async ({ page }) => {
   await fast(page);
   await withGame(page, fixedGame());
-  // Geräusche dauern unter 0,1 Sekunden, Ansagen länger.
+  // Kartengeräusche dauern rund 0,3 Sekunden, Ansagen mindestens 0,4.
   await page.addInitScript(() => {
     const log: string[] = [];
     Object.assign(window, { log });
     const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) { log.push(this.buffer!.duration > 0.2 ? 'ansage' : 'ton'); return start.apply(this, args); };
+    AudioBufferSourceNode.prototype.start = function (...args) { log.push(this.buffer!.duration > 0.4 ? 'ansage' : 'ton'); return start.apply(this, args); };
   });
   const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
   await page.goto('/');

@@ -1,0 +1,58 @@
+"""Bereitet die Kartengeräusche in src/ui/geraeusche auf: weicher, gleich laut, ohne Stille am Anfang.
+
+Nur nötig, wenn sich die Geräusche ändern. Braucht ffmpeg, numpy und das Paket «Casino Audio» von kenney.nl (CC0), entpackt:
+
+    python3 scripts/geraeusche.py <Ordner mit card-*.ogg>
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+OUT = Path(__file__).parent.parent / 'src/ui/geraeusche'
+RATE = 44100
+# Quelle, Höhenabsenkung in dB ab 2,5 kHz, Tiefpass, Zielspitze. Die dumpfsten Aufnahmen klingen am ehesten nach Jassteppich.
+SOUNDS = {
+    'karte-1': ('card-slide-1', -6, 6500, 0.5), 'karte-2': ('card-slide-2', -6, 6500, 0.5),
+    'karte-3': ('card-place-1', -6, 6500, 0.5), 'karte-4': ('card-slide-5', -7, 6000, 0.5),
+    'mischen': ('card-shuffle', -10, 5000, 0.3),
+}
+
+
+def run(args: list[str], data: bytes = b'') -> bytes:
+    return subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *args], input=data, capture_output=True, check=True).stdout
+
+
+def soften(x: np.ndarray, strength: float) -> np.ndarray:
+    """Drückt kurze Spitzen herunter, damit nichts knallt. Schaut 4 ms voraus."""
+    peak = np.abs(x)
+    n = int(0.004 * RATE)
+    for _ in range(2):
+        padded = np.pad(peak, n, mode='edge')
+        peak = np.lib.stride_tricks.sliding_window_view(padded, 2 * n + 1).max(1)
+        peak = np.convolve(np.pad(peak, n, mode='edge'), np.hanning(2 * n + 1) / np.hanning(2 * n + 1).sum(), 'valid')
+    limit = np.percentile(peak, 75)
+    return x * np.where(peak > limit, (limit / np.maximum(peak, 1e-9)) ** strength, 1)
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, (source, treble, lowpass, target) in SOUNDS.items():
+        raw = run(['-i', str(Path(sys.argv[1]) / f'{source}.ogg'), '-af',
+                   f'highpass=f=80,highshelf=f=2500:g={treble},lowpass=f={lowpass}', '-ac', '1', '-ar', str(RATE), '-f', 'f32le', '-'])
+        x = soften(np.frombuffer(raw, np.float32), 0.6 if name == 'mischen' else 0.35)
+        x = x / np.abs(x).max()
+        loud = np.where(np.abs(x) > 0.04)[0]
+        # Beim Ablegen kommt der Aufschlag höchstens 60 ms nach dem Klick.
+        start = max(loud[0] - RATE // 200, 0 if name == 'mischen' else int(np.abs(x).argmax()) - int(0.06 * RATE), 0)
+        end = loud[-1] + int(0.06 * RATE) if name == 'mischen' else start + int(0.26 * RATE)
+        x = x[start:end] * target
+        fade_in, fade_out = int(0.006 * RATE), int(0.05 * RATE)
+        x[:fade_in] *= np.linspace(0, 1, fade_in)
+        x[-fade_out:] *= np.linspace(1, 0, fade_out)
+        run(['-f', 'f32le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', '-write_xing', '0',
+             '-id3v2_version', '0', '-bitexact', str(OUT / f'{name}.mp3')], x.astype(np.float32).tobytes())
+
+
+main()

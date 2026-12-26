@@ -37,6 +37,10 @@ npx wrangler deploy
 
 Zugeschnitten aus einem Foto von Beat Ruest, CC BY-SA 4.0. Details in [src/ui/karten/LIZENZ.md](src/ui/karten/LIZENZ.md).
 
+## Geräusche
+
+Aufnahmen echter Karten aus [«Casino Audio» von Kenney](https://kenney.nl/assets/casino-audio), CC0. Details in [src/ui/geraeusche/LIZENZ.md](src/ui/geraeusche/LIZENZ.md).
+
 ## Stimmen
 
 Computererzeugt mit Supertonic 3 von Supertone. Details in [src/ui/stimmen/LIZENZ.md](src/ui/stimmen/LIZENZ.md).

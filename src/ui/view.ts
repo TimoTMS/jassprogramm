@@ -192,5 +192,6 @@ export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <li><b>Slalom:</b> Die erste verworfene Karte zeigt die Richtung: über dem Banner oben, darunter unten.</li></ul>
   <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>
   <p class="credit">Kartenbilder: zugeschnitten und farblich angepasst aus <a href="https://commons.wikimedia.org/wiki/File:Spielkarten_(1).jpg" target="_blank" rel="noopener noreferrer">«Spielkarten (1)»</a> von Beat Ruest, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+  <p class="credit">Kartengeräusche: <a href="https://kenney.nl/assets/casino-audio" target="_blank" rel="noopener noreferrer">«Casino Audio»</a> von Kenney, CC0.</p>
   <p class="credit">Die Stimmen sind computererzeugt, mit Supertonic 3 von Supertone.</p>
   <button class="wide primary" value="ok" autofocus>Weiterspielen</button></form>`;
