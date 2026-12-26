@@ -42,7 +42,7 @@ h2, h3, p, ul, figure { margin: 0; }
 /* Stich */
 .trick { position: relative; width: calc(var(--card-w) * 3.3); height: calc(var(--card-w) * 2.35); max-height: 100%; }
 .played { position: absolute; width: var(--card-w); left: 50%; top: 50%; filter: drop-shadow(0 3px 4px #0007); }
-.face { display: block; width: 100%; aspect-ratio: 256 / 400; background-size: 100% 100%; border-radius: 7.5% / 4.8%; }
+.face { display: block; width: 100%; aspect-ratio: 400 / 625; background-size: 100% 100%; border-radius: 7.5% / 4.8%; }
 .played.unten { transform: translate(-50%, -12%); --from: 0 90px; } .played.oben { transform: translate(-50%, -88%); --from: 0 -90px; }
 .played.links { transform: translate(-152%, -50%); --from: -120px 0; } .played.rechts { transform: translate(52%, -50%); --from: 120px 0; }
 .played.fresh { animation: play .26s ease-out; }
@@ -95,8 +95,8 @@ th { text-align: left; font-weight: 500; } td, thead th:not(:first-child) { text
 .mini { display: grid; grid-template-columns: repeat(4, minmax(0, 54px)); gap: 5px; }
 .mini figcaption { font-size: .75rem; text-align: center; color: var(--chalk-dim); }
 .mini .wins figcaption { color: var(--stitch); font-weight: 700; }
-.slate nav { margin-top: auto; display: grid; gap: 6px; }
-.slate nav button { background: none; border: 1px solid var(--slate-line); border-radius: 6px; padding: 7px; }
+.slate nav { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.slate nav button { font-size: .92rem; background: none; border: 1px solid var(--slate-line); border-radius: 6px; padding: 8px 2px; }
 .slate nav button:hover { background: #ffffff14; }
 
 dialog { max-height: 94vh; overflow: auto; background: var(--paper); color: var(--ink); border: 0; border-radius: 10px; padding: 22px 26px; width: min(560px, 92vw); color-scheme: light; box-shadow: 0 20px 60px #000a; }

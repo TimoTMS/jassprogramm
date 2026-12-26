@@ -27,7 +27,7 @@ function contractIcon(k: Contract): string {
 const contractLabel = (k: Contract): string =>
   isSlalom(k) ? `Slalom, ${k === SLALOM_OBEN ? 'oben' : 'unten'} beginnen` : CONTRACT_NAMES[k];
 
-function weisLabel(w: Weis): string {
+export function weisLabel(w: Weis): string {
   if (w.kind === 'vierling') return `vier ${RANK_PLURALS[rankOf(w.cards[0])]}`;
   const size = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun'][w.cards.length];
   return `${size}blatt ${SUIT_NAMES[suitOf(w.cards[0])]} bis ${RANK_NAMES[rankOf(w.cards.at(-1)!)]}`;
@@ -106,7 +106,7 @@ function status(s: GameState): string {
   return '';
 }
 
-function slate(s: GameState): string {
+function slate(s: GameState, settings: Settings): string {
   // Wer sich selbst bedanken will, zählt im Kopf mit: Während des Spiels steht nur der alte Stand da.
   const hidden = mayThank(s);
   const shown = (i: 0 | 1) => (hidden ? s.totals[i] - sum(s.hand[i]) : s.totals[i]);
@@ -130,14 +130,14 @@ function slate(s: GameState): string {
     <section><h3>Weis</h3><ul>${weis}</ul></section>
     <section class="stoeck"><h3>Stöck</h3>${stoeck}</section>
     <section class="last"><h3>Letzter Stich</h3>${last ? `<div class="mini">${last.plays.map((p) => `<figure class="${p.player === last.winner ? 'wins' : ''}">${cardFace(p.card)}<figcaption>${NAMES[p.player]}</figcaption></figure>`).join('')}</div>` : '<p class="dim">noch keiner</p>'}</section>
-    <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="new">Neue Partie</button></nav></aside>`;
+    <nav><button data-action="help">Regeln</button><button data-action="settings">Einstellungen</button><button data-action="mute">${settings.mute ? 'Ton ein' : 'Ton aus'}</button><button data-action="new">Neue Partie</button></nav></aside>`;
 }
 
 export function render(s: GameState, settings: Settings, fresh: boolean, weisen: boolean): string {
   const over = s.phase === 'handEnd' || s.phase === 'gameEnd';
   const centre = s.phase === 'contract' && s.turn === 0 ? chooser(s) : over ? summary(s) : trick(s, fresh);
   return `<main class="table" data-phase="${s.phase}" data-turn="${s.turn}">${[2, 3, 1, 0].map((p) => seat(s, p, settings)).join('')}
-    <div class="centre">${centre}</div>${ownWeis(s, weisen)}<p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s)}`;
+    <div class="centre">${centre}</div>${ownWeis(s, weisen)}<p class="status" role="status">${status(s)}</p>${hand(s)}</main>${slate(s, settings)}`;
 }
 
 export function newGameDialog(settings: Settings, running: boolean): string {
@@ -150,7 +150,7 @@ export function newGameDialog(settings: Settings, running: boolean): string {
     <button class="wide primary" value="restart">Neue Partie</button><button class="wide" value="cancel">Abbrechen</button></form>`;
 }
 
-export function settingsDialog(settings: Settings): string {
+export function settingsDialog(settings: Settings, canSpeak: boolean): string {
   const radio = (name: string, value: string, label: string, checked: boolean) =>
     `<label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
   return `<form method="dialog"><h2>Einstellungen</h2>
@@ -162,6 +162,10 @@ export function settingsDialog(settings: Settings): string {
       ${radio('thanks', 'auto', 'Automatisch, sobald das Ziel erreicht ist', !settings.manualThanks)}
       ${radio('thanks', 'hand', 'Von Hand: selbst mitzählen, zu früh bedankt heisst verloren', settings.manualThanks)}</fieldset>
     <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
+    <fieldset><legend>Ton</legend>
+      <label><input type="checkbox" name="sound" ${settings.sound ? 'checked' : ''}> Geräusche beim Mischen und Ablegen</label>
+      <label><input type="checkbox" name="voice" ${settings.voice ? 'checked' : ''}> Ansagen sprechen: Schieben, Trumpf, Weis und Stöck</label>
+      ${canSpeak ? '' : '<p class="credit">Auf diesem Gerät ist keine deutsche Stimme installiert, darum bleiben die Ansagen stumm. In Windows: Einstellungen, Zeit und Sprache, Spracherkennung, Stimmen hinzufügen.</p>'}</fieldset>
     <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Zeichen wie Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
     <button class="wide primary" value="ok">Übernehmen</button></form>`;
 }

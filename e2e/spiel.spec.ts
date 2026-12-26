@@ -158,7 +158,34 @@ test('jede der 36 Karten hat ein eigenes, ladbares Bild', async ({ page }) => {
     return { url, width: image.naturalWidth };
   })));
   expect(new Set(images.map((i) => i.url)).size).toBe(36);
-  expect(images.every((i) => i.width === 256)).toBe(true);
+  expect(images.every((i) => i.width === 400)).toBe(true);
+});
+
+test('Töne und Ansagen: gespielt, gesprochen und stumm schaltbar', async ({ page }) => {
+  await fast(page);
+  await withGame(page, fixedGame());
+  // Aufzeichnen statt abspielen: Der Testbrowser hat keine deutsche Stimme.
+  await page.addInitScript(() => {
+    const log: string[] = [];
+    Object.assign(window, { log });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) { log.push('ton'); return start.apply(this, args); };
+    speechSynthesis.getVoices = () => [{ lang: 'de-CH', localService: true } as SpeechSynthesisVoice];
+    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { value: null, writable: true });
+    speechSynthesis.speak = (u) => { log.push(u.text); };
+  });
+  const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
+  await page.goto('/');
+  await page.locator('.card.legal').last().click();
+  await expect.poll(log).toContain('Neunblatt Eichel bis Ass');
+  expect(await log()).toContain('ton');
+  await page.getByRole('button', { name: 'Ton aus' }).click();
+  const before = (await log()).length;
+  await page.locator('.card.legal').last().click();
+  await expect(page.locator('.card')).toHaveCount(7);
+  expect((await log()).length).toBe(before);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Ton ein' })).toBeVisible();
 });
 
 test('mit der Tastatur spielbar', async ({ page }) => {

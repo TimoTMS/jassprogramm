@@ -4,6 +4,7 @@ Ein Schieber für eine Person: Du spielst mit Vreni gegen Köbi und Ruedi, im Br
 
 - Alle Trumpffarben, Obenabe, Uneufe und Slalom, mit Schieben, Weisen, Stöck und Matsch
 - Die Computerspieler ziehen an, verstehen dein Anziehen und sehen nie fremde Karten
+- Geräusche beim Mischen und Ablegen, dazu gesprochene Ansagen (mit den deutschen Stimmen des Geräts); beides abschaltbar
 - Zählweise und Tempo einstellbar; der Spielstand bleibt im Browser gespeichert
 
 ## Spielen

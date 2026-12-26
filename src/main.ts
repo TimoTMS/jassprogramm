@@ -5,7 +5,9 @@ import * as game from './engine/game.ts';
 import type { GameState } from './engine/game.ts';
 import { RULE_PRESETS } from './engine/rules.ts';
 import type { Contract } from './engine/rules.ts';
+import { canSpeak, play, silence, unlockAudio } from './ui/audio.ts';
 import { CARD_STYLES, SYMBOLS } from './ui/cardArt.ts';
+import { cuesFor } from './ui/cues.ts';
 import { PACE, loadGame, loadSettings, saveGame, saveSettings } from './ui/settings.ts';
 import type { Settings } from './ui/settings.ts';
 import { helpDialog, newGameDialog, render, settingsDialog } from './ui/view.ts';
@@ -28,6 +30,7 @@ function show(next: GameState): void {
   const fresh = next.trick.length > 0 && next.trick.length !== state.trick.length;
   const focused = document.activeElement?.closest('.hand') != null;
   if (next.phase === 'contract') weisen = true;
+  play(cuesFor(state, next), settings);
   state = next;
   saveGame(state);
   app.innerHTML = render(state, settings, fresh, weisen);
@@ -45,7 +48,8 @@ function schedule(): void {
   };
   if (state.phase === 'trickEnd') after(1500, () => game.collectTrick(state));
   else if (state.turn !== 0 && state.phase === 'contract') {
-    after(1100, () => {
+    // Nach dem Verteilen erst fertig mischen lassen.
+    after(state.pushed ? 1100 : 1700, () => {
       const k = chooseContract(viewFor(state, state.turn), rng);
       return k === 'schieben' ? game.push(state) : game.chooseContract(state, k);
     });
@@ -67,13 +71,22 @@ const actions: Record<string, () => void> = {
   thank: () => show(game.thank(state)),
   next: () => show(game.nextHand(state, rng)),
   help: () => open(helpDialog),
-  settings: () => open(settingsDialog(settings)),
+  settings: () => open(settingsDialog(settings, canSpeak())),
+  mute: () => {
+    settings = { ...settings, mute: !settings.mute };
+    saveSettings(settings);
+    if (settings.mute) silence();
+    show(state);
+    app.querySelector<HTMLElement>('[data-action="mute"]')?.focus();
+  },
   new: () => {
     const running = state.phase !== 'gameEnd' && (state.totals[0] + state.totals[1] > 0 || state.contract !== null);
     open(newGameDialog(settings, running));
   },
 };
 const restart = () => show(deal());
+
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, unlockAudio, { capture: true });
 
 app.addEventListener('click', (e) => {
   const button = (e.target as Element).closest<HTMLButtonElement>('button');
@@ -111,6 +124,8 @@ dialog.addEventListener('close', () => {
       speed: data.get('speed') as Settings['speed'],
       hints: data.has('hints'),
       manualThanks: data.get('thanks') === 'hand',
+      sound: data.has('sound'),
+      voice: data.has('voice'),
     };
     saveSettings(settings);
   }
