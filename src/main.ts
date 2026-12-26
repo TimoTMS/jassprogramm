@@ -52,7 +52,7 @@ function schedule(): void {
   if (state.phase === 'trickEnd') after(1500, () => game.collectTrick(state));
   else if (state.turn !== 0 && state.phase === 'contract') {
     // Nach dem Verteilen erst fertig mischen lassen.
-    after(state.pushed ? 1100 : 3300, () => {
+    after(state.pushed ? 1100 : 2700, () => {
       const k = chooseContract(viewFor(state, state.turn), rng);
       return k === 'schieben' ? game.push(state) : game.chooseContract(state, k);
     });

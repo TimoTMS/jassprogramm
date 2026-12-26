@@ -11,7 +11,7 @@ const CLIPS = import.meta.glob<string>('./stimmen/*/*.mp3', { eager: true, query
 const SOUNDS = import.meta.glob<string>('./geraeusche/*.mp3', { eager: true, query: '?inline', import: 'default' });
 const CARD_SOUNDS = 4;
 /** So lange dauert das Mischen; Ansagen warten darauf. */
-const SHUFFLE_SECONDS = 3.1;
+const SHUFFLE_SECONDS = 2.5;
 
 const decoded = new Map<string, Promise<AudioBuffer>>();
 
