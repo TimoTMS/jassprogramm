@@ -4,7 +4,9 @@ import type { Settings } from './settings.ts';
 
 /** Links-rechts-Lage je Platz: du, rechts, Partner, links. */
 const PAN = [0, 0.55, 0, -0.55];
-const PITCH = [1, 0.8, 1.2, 0.92];
+
+/** Vorab erzeugte Ansagen, eine Stimme je Platz. */
+const CLIPS = import.meta.glob<string>('./stimmen/*/*.mp3', { eager: true, query: '?inline', import: 'default' });
 
 /** Ein kurzer Rauschstoss, wie wenn Papier auf Papier trifft. */
 function rustle(ctx: BaseAudioContext, out: AudioNode, at: number, length: number, freq: number, gain: number, rng: Rng): void {
@@ -55,30 +57,6 @@ export function playShuffleSound(ctx: BaseAudioContext, rng: Rng = Math.random):
   }
 }
 
-/**
- * Deutsche Stimmen, die auf dem Gerät selbst laufen. Online-Stimmen des Browsers bleiben weg,
- * weil sie den Text an einen fremden Dienst schicken würden. Schweizer Stimmen kommen zuerst.
- */
-export function localGermanVoices(all: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
-  const lang = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase();
-  return all.filter((v) => v.localService && lang(v).startsWith('de'))
-    .sort((a, b) => Number(lang(b) === 'de-ch') - Number(lang(a) === 'de-ch'));
-}
-
-const speech = (): SpeechSynthesis | null => ('speechSynthesis' in window ? window.speechSynthesis : null);
-export const canSpeak = (): boolean => localGermanVoices(speech()?.getVoices() ?? []).length > 0;
-
-function speak(player: number, text: string): void {
-  const voices = localGermanVoices(speech()?.getVoices() ?? []);
-  if (voices.length === 0) return;
-  const words = new SpeechSynthesisUtterance(text);
-  words.voice = voices[player % voices.length];
-  words.lang = words.voice.lang;
-  words.pitch = PITCH[player];
-  words.rate = 1.1;
-  speech()!.speak(words);
-}
-
 let context: AudioContext | null = null;
 
 /** Browser erlauben Ton erst nach einem Klick oder Tastendruck. */
@@ -89,16 +67,61 @@ export function unlockAudio(): void {
   } catch { /* ohne Tonausgabe läuft das Spiel still weiter */ }
 }
 
-export const silence = (): void => speech()?.cancel();
+const decoded = new Map<string, Promise<AudioBuffer>>();
+
+function clip(ctx: AudioContext, player: number, name: string): Promise<AudioBuffer> {
+  const url = CLIPS[`./stimmen/${player}/${name}.mp3`];
+  let buffer = decoded.get(url);
+  if (!buffer) {
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+    decoded.set(url, buffer = ctx.decodeAudioData(bytes.buffer));
+  }
+  return buffer;
+}
+
+let speaking: AudioBufferSourceNode[] = [];
+let queue: Promise<void> = Promise.resolve();
+let round = 0;
+/** Bis dann ist die letzte Ansage fertig; die nächste wartet so lange. */
+let busyUntil = 0;
+
+function speak(ctx: AudioContext, player: number, names: readonly string[]): void {
+  const mine = round;
+  const buffers = Promise.all(names.map((name) => clip(ctx, player, name)));
+  queue = queue.then(async () => {
+    const ready = await buffers;
+    if (mine !== round) return;
+    const out = new StereoPannerNode(ctx, { pan: PAN[player] * 0.6 });
+    out.connect(ctx.destination);
+    let at = Math.max(ctx.currentTime + 0.02, busyUntil + 0.15);
+    for (const buffer of ready) {
+      const source = new AudioBufferSourceNode(ctx, { buffer });
+      source.connect(out);
+      source.start(at);
+      source.onended = () => { speaking = speaking.filter((x) => x !== source); };
+      speaking.push(source);
+      at += buffer.duration;
+    }
+    busyUntil = at;
+  }).catch(() => { /* eine fehlende Ansage hält das Spiel nicht auf */ });
+}
+
+/** Bricht laufende und wartende Ansagen ab. */
+export function silence(): void {
+  round++;
+  busyUntil = 0;
+  for (const source of speaking) source.stop();
+  speaking = [];
+}
 
 export function play(cues: readonly Cue[], settings: Settings): void {
-  if (settings.mute) return;
+  if (settings.mute || context?.state !== 'running') return;
   for (const cue of cues) {
     if (cue.kind === 'sagen') {
-      if (settings.voice) speak(cue.player, cue.text);
+      if (settings.voice) speak(context, cue.player, cue.clips);
     } else if (cue.kind === 'mischen') {
       silence();
-      if (settings.sound && context?.state === 'running') playShuffleSound(context);
-    } else if (settings.sound && context?.state === 'running') playCardSound(context, cue.player);
+      if (settings.sound) playShuffleSound(context);
+    } else if (settings.sound) playCardSound(context, cue.player);
   }
 }

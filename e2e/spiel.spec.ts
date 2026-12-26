@@ -164,20 +164,17 @@ test('jede der 36 Karten hat ein eigenes, ladbares Bild', async ({ page }) => {
 test('Töne und Ansagen: gespielt, gesprochen und stumm schaltbar', async ({ page }) => {
   await fast(page);
   await withGame(page, fixedGame());
-  // Aufzeichnen statt abspielen: Der Testbrowser hat keine deutsche Stimme.
+  // Geräusche dauern unter 0,1 Sekunden, Ansagen länger.
   await page.addInitScript(() => {
     const log: string[] = [];
     Object.assign(window, { log });
     const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...args) { log.push('ton'); return start.apply(this, args); };
-    speechSynthesis.getVoices = () => [{ lang: 'de-CH', localService: true } as SpeechSynthesisVoice];
-    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { value: null, writable: true });
-    speechSynthesis.speak = (u) => { log.push(u.text); };
+    AudioBufferSourceNode.prototype.start = function (...args) { log.push(this.buffer!.duration > 0.2 ? 'ansage' : 'ton'); return start.apply(this, args); };
   });
   const log = () => page.evaluate(() => (window as unknown as { log: string[] }).log);
   await page.goto('/');
   await page.locator('.card.legal').last().click();
-  await expect.poll(log).toContain('Neunblatt Eichel bis Ass');
+  await expect.poll(log).toContain('ansage');
   expect(await log()).toContain('ton');
   await page.getByRole('button', { name: 'Ton aus' }).click();
   const before = (await log()).length;

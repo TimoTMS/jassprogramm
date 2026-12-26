@@ -5,7 +5,7 @@ import * as game from './engine/game.ts';
 import type { GameState } from './engine/game.ts';
 import { RULE_PRESETS } from './engine/rules.ts';
 import type { Contract } from './engine/rules.ts';
-import { canSpeak, play, silence, unlockAudio } from './ui/audio.ts';
+import { play, silence, unlockAudio } from './ui/audio.ts';
 import { CARD_STYLES, SYMBOLS } from './ui/cardArt.ts';
 import { cuesFor } from './ui/cues.ts';
 import { PACE, loadGame, loadSettings, saveGame, saveSettings } from './ui/settings.ts';
@@ -71,7 +71,7 @@ const actions: Record<string, () => void> = {
   thank: () => show(game.thank(state)),
   next: () => show(game.nextHand(state, rng)),
   help: () => open(helpDialog),
-  settings: () => open(settingsDialog(settings, canSpeak())),
+  settings: () => open(settingsDialog(settings)),
   mute: () => {
     settings = { ...settings, mute: !settings.mute };
     saveSettings(settings);

@@ -27,7 +27,7 @@ function contractIcon(k: Contract): string {
 const contractLabel = (k: Contract): string =>
   isSlalom(k) ? `Slalom, ${k === SLALOM_OBEN ? 'oben' : 'unten'} beginnen` : CONTRACT_NAMES[k];
 
-export function weisLabel(w: Weis): string {
+function weisLabel(w: Weis): string {
   if (w.kind === 'vierling') return `vier ${RANK_PLURALS[rankOf(w.cards[0])]}`;
   const size = ['', '', '', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun'][w.cards.length];
   return `${size}blatt ${SUIT_NAMES[suitOf(w.cards[0])]} bis ${RANK_NAMES[rankOf(w.cards.at(-1)!)]}`;
@@ -150,7 +150,7 @@ export function newGameDialog(settings: Settings, running: boolean): string {
     <button class="wide primary" value="restart">Neue Partie</button><button class="wide" value="cancel">Abbrechen</button></form>`;
 }
 
-export function settingsDialog(settings: Settings, canSpeak: boolean): string {
+export function settingsDialog(settings: Settings): string {
   const radio = (name: string, value: string, label: string, checked: boolean) =>
     `<label><input type="radio" name="${name}" value="${value}" ${checked ? 'checked' : ''}> ${label}</label>`;
   return `<form method="dialog"><h2>Einstellungen</h2>
@@ -164,8 +164,7 @@ export function settingsDialog(settings: Settings, canSpeak: boolean): string {
     <fieldset><legend>Tempo</legend>${(['langsam', 'normal', 'schnell'] as const).map((v) => radio('speed', v, v[0].toUpperCase() + v.slice(1), settings.speed === v)).join('')}</fieldset>
     <fieldset><legend>Ton</legend>
       <label><input type="checkbox" name="sound" ${settings.sound ? 'checked' : ''}> Geräusche beim Mischen und Ablegen</label>
-      <label><input type="checkbox" name="voice" ${settings.voice ? 'checked' : ''}> Ansagen sprechen: Schieben, Trumpf, Weis und Stöck</label>
-      ${canSpeak ? '' : '<p class="credit">Auf diesem Gerät ist keine deutsche Stimme installiert, darum bleiben die Ansagen stumm. In Windows: Einstellungen, Zeit und Sprache, Spracherkennung, Stimmen hinzufügen.</p>'}</fieldset>
+      <label><input type="checkbox" name="voice" ${settings.voice ? 'checked' : ''}> Ansagen sprechen: Schieben, Trumpf, Weis und Stöck</label></fieldset>
     <fieldset><legend>Hilfe</legend><label><input type="checkbox" name="hints" ${settings.hints ? 'checked' : ''}> Zeichen wie Anziehen und Verwerfen am Tisch anzeigen</label></fieldset>
     <button class="wide primary" value="ok">Übernehmen</button></form>`;
 }
@@ -184,4 +183,5 @@ export const helpDialog = `<form method="dialog"><h2>Regeln in Kürze</h2>
   <li><b>Slalom:</b> Die erste verworfene Karte zeigt die Richtung: über dem Banner oben, darunter unten.</li></ul>
   <h3>Weisen</h3><p>Hast du einen Weis, steht er auf der Tafel. Links über deinen Karten sagst du ihn an. Nimm das Häkchen weg, bevor du die erste Karte spielst, wenn du ihn verschweigen willst.</p>
   <p class="credit">Kartenbilder: zugeschnitten und farblich angepasst aus <a href="https://commons.wikimedia.org/wiki/File:Spielkarten_(1).jpg" target="_blank" rel="noopener noreferrer">«Spielkarten (1)»</a> von Beat Ruest, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+  <p class="credit">Die Stimmen sind computererzeugt, mit Supertonic 3 von Supertone.</p>
   <button class="wide primary" value="ok" autofocus>Weiterspielen</button></form>`;
