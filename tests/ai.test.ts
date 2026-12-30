@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, chooseContract, sampleHands } from '../src/ai/bot.ts';
 import { findAnziehen, findSlalomSign, policy } from '../src/ai/policy.ts';
+import { longerThan, sureCards, sureTricks } from '../src/ai/sure.ts';
 import { newTable, observe, signalsOf, tableFrom, viewFor } from '../src/ai/table.ts';
 import { ACHT, ASS, BANNER, EICHEL, KOENIG, NEUN, OBER, ROSEN, SCHELLEN, SCHILTEN, SECHS, SIEBEN, UNDER, card, seededRng } from '../src/engine/cards.ts';
 import * as game from '../src/engine/game.ts';
@@ -103,6 +104,50 @@ describe('Weitere Zeichen', () => {
     expect(findSlalomSign(hand, hand, t)).toBe(T(OBER));
     observe(t, T(OBER));
     expect(signalsOf(t).direction[2]).toBe(OBENABE);
+  });
+});
+
+describe('Sichere Stiche', () => {
+  const start = (hand: number[], extra = {}) => ({ me: 0 as const, hand, rules: DEFAULT_RULES, contract: null, declarer: null,
+    forehand: 0 as const, pushed: false, trick: [], tricks: [], shownWeis: [], ...extra });
+  const calls = (hand: number[]) => [1, 2, 3, 4, 5].map((i) => chooseContract(start(hand), seededRng(i)));
+
+  it('Uneufe: beginnt mit einer Sechs, auch wenn Anziehen lockt', () => {
+    const hand = [S(SECHS), T(SIEBEN), T(ACHT), T(BANNER), T(ASS), E(SIEBEN), E(NEUN), E(KOENIG), R(OBER)];
+    for (let i = 0; i < 5; i++) {
+      expect(chooseCard(start(hand, { contract: UNDENUFE, declarer: 0 }), seededRng(i))).toBe(S(SECHS));
+    }
+  });
+  it('nimmt dem Gegner den Stich, wenn es sicher geht', () => {
+    const t = newTable(OBENABE, 0, 1);
+    observe(t, S(KOENIG));
+    observe(t, S(SECHS));
+    observe(t, S(SIEBEN));
+    const hand = [S(ASS), S(ACHT), E(ASS)];
+    expect(sureCards(hand, hand.slice(0, 2), t)).toEqual([S(ASS)]);
+  });
+  it('mit Trumpf ist ein Ass erst sicher, wenn die Gegner nicht mehr stechen können', () => {
+    const t = newTable(SCHELLEN, 0, 0);
+    const hand = [E(ASS), E(SECHS)];
+    expect(sureCards(hand, hand, t)).toEqual([]);
+    for (let r = SECHS; r <= ASS; r++) t.seen[S(r)] = 1;
+    expect(sureCards(hand, hand, t)).toEqual([E(ASS)]);
+  });
+  it('zählt Böcke, lange Farben und im Slalom die Richtungswechsel', () => {
+    expect(longerThan(3, 3)).toBe(0);
+    expect(sureTricks([S(ASS), S(KOENIG), S(OBER), S(SECHS), E(ASS)], OBENABE)).toBe(5);
+    expect(sureTricks([S(ASS), S(OBER), E(ASS), R(KOENIG)], OBENABE)).toBe(2);
+    expect(sureTricks([S(ASS), E(ASS), R(SECHS), T(BANNER)], SLALOM_OBEN)).toBe(3);
+    expect(sureTricks([S(ASS), E(ASS), R(BANNER)], SLALOM_OBEN)).toBe(1);
+  });
+  it('schiebt mit wenig sicheren Stichen: Buur allein, Nell allein', () => {
+    const rest = [E(SIEBEN), E(BANNER), R(ACHT), R(OBER), T(SIEBEN), T(KOENIG)];
+    expect(calls([S(UNDER), S(ACHT), S(SECHS), ...rest])).toEqual(Array(5).fill('schieben'));
+    expect(calls([S(NEUN), S(ACHT), S(SECHS), ...rest])).toEqual(Array(5).fill('schieben'));
+  });
+  it('sagt Trumpf an mit Buur und Nell zu viert oder mit Nell, fünf Trümpfen und einem Ass', () => {
+    expect(calls([S(UNDER), S(NEUN), S(SIEBEN), S(SECHS), E(SIEBEN), E(BANNER), R(ACHT), R(OBER), T(SIEBEN)])).toEqual(Array(5).fill(SCHELLEN));
+    expect(calls([S(NEUN), S(KOENIG), S(BANNER), S(ACHT), S(SECHS), E(SIEBEN), E(ASS), R(ACHT), R(OBER)])).toEqual(Array(5).fill(SCHELLEN));
   });
 });
 

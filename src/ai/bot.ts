@@ -4,6 +4,7 @@ import { OBENABE, UNDENUFE, cardPoints, contractsFor, isStoeckCard, legalCards, 
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
 import { findSign, findSlalomSign, policy } from './policy.ts';
+import { SURE_TO_CALL, sureCards, sureTricks } from './sure.ts';
 import { cloneTable, mayHold, modeOf, newTable, observe, playerToAct, strongerOut, tableFrom } from './table.ts';
 import type { Table, View } from './table.ts';
 
@@ -15,7 +16,7 @@ export interface BotOptions {
 }
 export const DEFAULT_BOT: BotOptions = { worlds: 40, signals: true };
 
-/** Unter diesem erwarteten Vorsprung, mal höchster Faktor, schiebt die Vorhand. */
+/** Unter diesem erwarteten Vorsprung, mal höchster Faktor, schiebt die Vorhand auch mit genug sicheren Stichen. */
 const PUSH_BELOW = 22;
 
 /** So viele Punkte darf ein Zeichen in der Simulation höchstens kosten. */
@@ -78,8 +79,10 @@ export function sampleHands(v: View, t: Table, rng: Rng, signals: boolean): Card
   }
 }
 
-/** Spielt die Welt mit Faustregeln fertig und gibt die Punktedifferenz aus Sicht von team zurück. */
-function rollout(world: Card[][], table: Table, team: number, matchBonus: number, signals: boolean, first?: Card): number {
+/** Spielt die Welt mit Faustregeln fertig: Punktedifferenz aus Sicht des Teams und Stiche, die der Spieler selbst macht. */
+function rollout(world: Card[][], table: Table, me: number, matchBonus: number, signals: boolean, first?: Card): { diff: number; own: number } {
+  const team = me % 2;
+  let own = 0;
   const t = cloneTable(table);
   const hands = world.map((h) => [...h]);
   const values = valueMode(t.contract);
@@ -94,56 +97,68 @@ function rollout(world: Card[][], table: Table, team: number, matchBonus: number
     for (const x of t.trick) points += cardPoints(x, values);
     const winner = observe(t, c);
     if (winner < 0) continue;
+    if (winner === me) own++;
     if (t.trickNo === 9) points += 5;
     diff += winner % 2 === team ? points : -points;
   }
   if (t.tricksWon[team] === 9) diff += matchBonus;
   if (t.tricksWon[1 - team] === 9) diff -= matchBonus;
-  return diff;
+  return { diff, own };
 }
 
 /** Wählt eine Karte: jede erlaubte Karte wird in vielen möglichen Verteilungen ausprobiert. */
 export function chooseCard(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): Card {
   const t = tableFrom(v);
   const legal = legalCards(v.hand, t.trick, modeOf(t));
-  if (legal.length === 1) return legal[0];
+  // Was man bestimmt machen kann, macht man: Dann stehen nur noch die sicheren Karten zur Wahl.
+  const sure = sureCards(v.hand, legal, t);
+  const candidates = sure.length > 0 ? sure : legal;
+  if (candidates.length === 1) return candidates[0];
 
-  const scores = new Map(legal.map((c) => [c, 0]));
+  const scores = new Map(candidates.map((c) => [c, 0]));
   for (let i = 0; i < options.worlds; i++) {
     const world = sampleHands(v, t, rng, options.signals);
-    for (const c of legal) {
-      scores.set(c, scores.get(c)! + rollout(world, t, v.me % 2, v.rules.matchBonus, options.signals, c));
+    for (const c of candidates) {
+      scores.set(c, scores.get(c)! + rollout(world, t, v.me, v.rules.matchBonus, options.signals, c).diff);
     }
   }
   // Bei fast gleichwertigen Karten gewinnt der übliche Zug, damit der Partner ihn lesen kann.
   // Ein Zeichen zählt mehr, denn es nützt nur, wenn der Partner sich darauf verlassen kann.
   const usual = policy(v.hand, t, options.signals);
   const isSign = options.signals && findSign(v.hand, legal, t) === usual;
-  scores.set(usual, scores.get(usual)! + (isSign ? SIGN_BONUS : 3) * options.worlds);
+  if (scores.has(usual)) scores.set(usual, scores.get(usual)! + (isSign ? SIGN_BONUS : 3) * options.worlds);
   const slalom = options.signals ? findSlalomSign(v.hand, legal, t) : null;
-  if (slalom !== null) scores.set(slalom, scores.get(slalom)! + 4 * options.worlds);
-  return legal.reduce((a, b) => (scores.get(b)! > scores.get(a)! ? b : a));
+  if (slalom !== null && scores.has(slalom)) scores.set(slalom, scores.get(slalom)! + 4 * options.worlds);
+  return candidates.reduce((a, b) => (scores.get(b)! > scores.get(a)! ? b : a));
 }
 
-/** Erwarteter Vorsprung je Ansage, Faktor eingerechnet. */
-export function rateContracts(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): { contract: Contract; value: number }[] {
+/**
+ * Erwarteter Vorsprung je Ansage, Faktor eingerechnet, und die Stiche, mit denen man selbst rechnen darf.
+ * Beim Trumpf lassen sie sich nicht einfach abzählen: Buur, Nell, beide, viele Trümpfe und Asse daneben
+ * wiegen je nach Verteilung verschieden. Darum zählt dort der gerundete Schnitt der durchgespielten Verteilungen.
+ */
+export function rateContracts(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): { contract: Contract; value: number; tricks: number }[] {
   const weis = findWeis(v.hand, v.rules).reduce((s, w) => s + w.points, 0);
   return contractsFor(v.rules).map((contract) => {
     const t = newTable(contract, v.me, v.forehand);
-    let sum = 0;
+    let sum = 0, own = 0;
     for (let i = 0; i < options.worlds; i++) {
       // Vor der Ansage ist über die fremden Karten noch nichts bekannt.
       const world = sampleHands(v, { ...t, declarer: -1 }, rng, false);
-      sum += rollout(world, t, v.me % 2, v.rules.matchBonus, options.signals);
+      const result = rollout(world, t, v.me, v.rules.matchBonus, options.signals);
+      sum += result.diff;
+      own += result.own;
     }
     const stoeck = SUITS.some((s) => s === contract && v.hand.filter((c) => isStoeckCard(c, s)).length === 2) ? 20 : 0;
-    return { contract, value: (sum / options.worlds + stoeck + 0.6 * weis) * v.rules.multipliers[contract] };
+    return { contract, tricks: contract < 4 ? Math.round(own / options.worlds) : sureTricks(v.hand, contract), value: (sum / options.worlds + stoeck + 0.6 * weis) * v.rules.multipliers[contract] };
   });
 }
 
+/** In erster Hand sagt nur an, wer genug sichere Stiche hat; sonst entscheidet der Partner. */
 export function chooseContract(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): Contract | 'schieben' {
-  const best = rateContracts(v, rng, options).reduce((a, b) => (b.value > a.value ? b : a));
   const mayPush = !v.pushed && v.me === v.forehand;
+  const rated = rateContracts(v, rng, options).filter((x) => !mayPush || x.tricks >= SURE_TO_CALL);
+  if (rated.length === 0) return 'schieben';
+  const best = rated.reduce((a, b) => (b.value > a.value ? b : a));
   return mayPush && best.value < PUSH_BELOW * Math.max(...v.rules.multipliers) ? 'schieben' : best.contract;
 }
-

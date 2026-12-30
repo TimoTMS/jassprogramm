@@ -59,3 +59,11 @@ Verwerfen: Wer nicht angeben kann, wirft zuerst seine schwächste Farbe ab.
 - Slalom: Die erste verworfene Karte zeigt die Richtung, über dem Banner oben, darunter unten. Die Computerspieler geben dieses Zeichen nur, wenn es fast nichts kostet.
 
 Die Computerspieler behandeln fremde Zeichen als starken Hinweis, nicht als Gewissheit.
+
+## So sagen die Computerspieler an und spielen aus
+
+- In erster Hand sagen sie nur an, wenn sie mit mindestens vier eigenen Stichen rechnen können und die Ansage genug Punkte verspricht. Sonst schieben sie. Nach dem Schieben muss der Partner ansagen.
+- Obenabe, Uneufe und Slalom: Gezählt werden die Karten, die bestimmt stechen. Kleine Karten einer langen Farbe zählen mit, wenn die Gegner die Farbe dann kaum mehr haben. Im Slalom braucht es abwechselnd oben und unten einen Bock.
+- Trumpf: Buur, Nell, Zahl der Trümpfe und Asse daneben werden zusammen abgewogen, indem das Blatt mit vielen möglichen Verteilungen durchgespielt wird.
+- Wer ausspielt und einen sicheren Stich hat, macht ihn: bei Uneufe die Sechs, bei Obenabe das Ass. Angezogen wird erst, wenn kein sicherer Stich mehr da ist. Mit Trumpf gilt das, sobald die Gegner nicht mehr stechen können.
+- Ohne Trumpf nehmen sie dem Gegner jeden Stich, den sie sicher machen können.
