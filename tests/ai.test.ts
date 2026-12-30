@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chooseCard, chooseContract, sampleHands } from '../src/ai/bot.ts';
 import { findAnziehen, findSlalomSign, policy } from '../src/ai/policy.ts';
-import { longerThan, sureCards, sureTricks } from '../src/ai/sure.ts';
+import { drawTrumps, longerThan, sparePartner, sureCards, sureTricks } from '../src/ai/sure.ts';
 import { newTable, observe, signalsOf, tableFrom, viewFor } from '../src/ai/table.ts';
 import { ACHT, ASS, BANNER, EICHEL, KOENIG, NEUN, OBER, ROSEN, SCHELLEN, SCHILTEN, SECHS, SIEBEN, UNDER, card, seededRng } from '../src/engine/cards.ts';
 import * as game from '../src/engine/game.ts';
@@ -132,6 +132,31 @@ describe('Sichere Stiche', () => {
     expect(sureCards(hand, hand, t)).toEqual([]);
     for (let r = SECHS; r <= ASS; r++) t.seen[S(r)] = 1;
     expect(sureCards(hand, hand, t)).toEqual([E(ASS)]);
+  });
+  it('Austrumpfen: sichere Trümpfe von oben, dann ein kleinerer, der letzte bleibt', () => {
+    const t = newTable(SCHELLEN, 0, 0);
+    expect(drawTrumps([S(UNDER), S(NEUN), S(SIEBEN), E(ASS)], t)).toEqual([S(UNDER), S(NEUN)]);
+    expect(drawTrumps([S(NEUN), S(SIEBEN), E(ASS)], t)).toEqual([S(NEUN), S(SIEBEN)]);
+    expect(drawTrumps([S(SIEBEN), E(ASS)], t)).toEqual([]);
+    t.seen[S(UNDER)] = 1;
+    expect(drawTrumps([S(NEUN), S(SIEBEN), E(ASS)], t)).toEqual([S(NEUN)]);
+  });
+  it('Austrumpfen hört auf, wenn höchstens noch der Partner Trumpf hat', () => {
+    const t = newTable(SCHELLEN, 0, 0);
+    const hand = [S(NEUN), S(SIEBEN), E(ASS), E(SECHS)];
+    t.voids[1] = 1 << SCHELLEN;
+    t.seen[S(UNDER)] = 1;
+    expect(drawTrumps(hand, t)).toEqual([S(NEUN)]);
+    t.voids[3] = 1 << SCHELLEN;
+    expect(drawTrumps(hand, t)).toEqual([]);
+    expect(sparePartner(hand, t)).toEqual([E(ASS), E(SECHS)]);
+    // Der Buur muss nicht angegeben werden: Solange er fehlt, kann ihn ein Gegner noch haben.
+    t.seen[S(UNDER)] = 0;
+    expect(drawTrumps(hand, t)).toEqual([S(NEUN), S(SIEBEN)]);
+  });
+  it('nach dem Schieben bringt die Vorhand dem Ansager Trumpf, die Gegner tun es nicht', () => {
+    expect(drawTrumps([S(SIEBEN), E(ASS)], newTable(SCHELLEN, 2, 0))).toEqual([S(SIEBEN)]);
+    expect(drawTrumps([S(SIEBEN), S(ACHT), E(ASS)], newTable(SCHELLEN, 1, 0))).toEqual([]);
   });
   it('zählt Böcke, lange Farben und im Slalom die Richtungswechsel', () => {
     expect(longerThan(3, 3)).toBe(0);

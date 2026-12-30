@@ -19,6 +19,35 @@ function safeFromTrump(t: Table, me: number, hand: readonly Card[], mode: Mode):
 }
 
 /**
+ * Austrumpfen: Hat das eigene Team Trumpf angesagt, zieht es den Gegnern beim Ausspielen zuerst die Trümpfe,
+ * damit sie mit kleinen Trümpfen keine guten Stiche mehr machen. Gezählt werden die gefallenen und die eigenen
+ * Trümpfe und wer noch angibt: Hat höchstens der Partner noch welche, ist Schluss. Leer, wenn nichts zu ziehen ist.
+ */
+export function drawTrumps(hand: readonly Card[], t: Table): Card[] {
+  const me = playerToAct(t);
+  const mode = modeOf(t);
+  if (mode >= 4 || t.trick.length > 0 || t.declarer % 2 !== me % 2 || safeFromTrump(t, me, hand, mode)) return [];
+  const trumps = hand.filter((c) => isTrump(c, mode));
+  if (trumps.length === 0) return [];
+  // Von oben nach unten: Buur, Nell, Ass und so weiter, solange nichts Höheres mehr draussen ist.
+  const top = trumps.filter((c) => strongerOut(c, t.seen, mode, hand) === 0);
+  if (top.length > 0) return top;
+  // Danach mit einem kleineren weiter; der letzte Trumpf bleibt in der Hand.
+  if (me === t.declarer) return trumps.length > 1 ? trumps : [];
+  // Der Partner bringt dem Ansager mit der ersten Karte Trumpf.
+  return t.trickNo === 0 ? trumps : [];
+}
+
+/** Hat nur noch der Partner Trumpf, zieht man ihm keinen mehr heraus, solange es andere Karten gibt. */
+export function sparePartner(hand: readonly Card[], t: Table): Card[] {
+  const me = playerToAct(t);
+  const mode = modeOf(t);
+  const plain = hand.filter((c) => !isTrump(c, mode));
+  const out = [0, 1, 2, 3, 4, 5, 6, 7, 8].some((r) => !t.seen[mode * 9 + r] && !hand.includes(mode * 9 + r));
+  return mode < 4 && t.trick.length === 0 && out && plain.length > 0 && safeFromTrump(t, me, hand, mode) ? plain : [...hand];
+}
+
+/**
  * Karten, die den Stich bestimmt machen. Beim Ausspielen alle Böcke, die niemand stechen kann; beim
  * Zugeben ohne Trumpf jede Karte, die dem Gegner den Stich sicher nimmt. Leer, wenn es keine gibt.
  */

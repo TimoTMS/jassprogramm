@@ -2,6 +2,7 @@ import { BANNER, NEUN, UNDER, card, rankOf, suitOf } from '../engine/cards.ts';
 import type { Card } from '../engine/cards.ts';
 import { OBENABE, UNDENUFE, cardPoints, isSlalom, isTrump, legalCards, modeAt, strength, valueMode, winningIndex } from '../engine/rules.ts';
 import type { Mode } from '../engine/rules.ts';
+import { drawTrumps } from './sure.ts';
 import { modeOf, playerToAct, strongerOut, wantedByLead } from './table.ts';
 import type { Table } from './table.ts';
 
@@ -99,19 +100,13 @@ function lead(hand: readonly Card[], t: Table, me: number, signals: boolean): Ca
   const plain = hand.filter((c) => !isTrump(c, mode));
   const isBock = (c: Card) => strongerOut(c, t.seen, mode, hand) === 0;
 
-  const trumps = hand.filter((c) => isTrump(c, mode));
-  if (trumps.length > 0 && t.declarer % 2 === me % 2) {
-    let outstanding = 0;
-    for (let c = mode * 9; c < mode * 9 + 9; c++) if (!t.seen[c] && !hand.includes(c)) outstanding++;
-    const opponentsOut = [1, 3].every((d) => t.voids[(me + d) % 4] & (1 << mode));
-    if (outstanding > 0 && !opponentsOut) {
-      const top = pick(trumps, (c) => strength(c, mode));
-      // Nell vor Puur: Wer beide hat, zeigt mit dem Nell auch den Puur.
-      const nell = card(mode, NEUN);
-      if (signals && top === card(mode, UNDER) && trumps.includes(nell)) return nell;
-      if (isBock(top)) return top;
-      if (t.declarer === me && trumps.length >= 3) return pick(trumps, (c) => -strength(c, mode));
-    }
+  const draw = drawTrumps(hand, t);
+  if (draw.length > 0) {
+    // Nell vor Puur: Wer beide hat, zeigt mit dem Nell auch den Puur.
+    const nell = card(mode, NEUN);
+    if (signals && draw.includes(card(mode, UNDER)) && draw.includes(nell)) return nell;
+    const top = pick(draw, (c) => strength(c, mode));
+    return isBock(top) ? top : pick(draw, (c) => -strength(c, mode));
   }
 
   const boecke = plain.filter(isBock);

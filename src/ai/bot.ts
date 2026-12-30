@@ -4,7 +4,7 @@ import { OBENABE, UNDENUFE, cardPoints, contractsFor, isStoeckCard, legalCards, 
 import type { Contract } from '../engine/rules.ts';
 import { findWeis } from '../engine/weis.ts';
 import { findSign, findSlalomSign, policy } from './policy.ts';
-import { SURE_TO_CALL, sureCards, sureTricks } from './sure.ts';
+import { SURE_TO_CALL, drawTrumps, sparePartner, sureCards, sureTricks } from './sure.ts';
 import { cloneTable, mayHold, modeOf, newTable, observe, playerToAct, strongerOut, tableFrom } from './table.ts';
 import type { Table, View } from './table.ts';
 
@@ -109,9 +109,12 @@ function rollout(world: Card[][], table: Table, me: number, matchBonus: number, 
 /** Wählt eine Karte: jede erlaubte Karte wird in vielen möglichen Verteilungen ausprobiert. */
 export function chooseCard(v: View, rng: Rng, options: BotOptions = DEFAULT_BOT): Card {
   const t = tableFrom(v);
-  const legal = legalCards(v.hand, t.trick, modeOf(t));
+  const allowed = legalCards(v.hand, t.trick, modeOf(t));
+  const legal = t.trick.length === 0 ? sparePartner(v.hand, t) : allowed;
   // Was man bestimmt machen kann, macht man: Dann stehen nur noch die sicheren Karten zur Wahl.
-  const sure = sureCards(v.hand, legal, t);
+  // Vorher zieht das ansagende Team den Gegnern die Trümpfe.
+  const draw = drawTrumps(v.hand, t);
+  const sure = draw.length > 0 ? draw : sureCards(v.hand, legal, t);
   const candidates = sure.length > 0 ? sure : legal;
   if (candidates.length === 1) return candidates[0];
 
